@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>New Flat 3D</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232447c9'/%3E%3Cg fill='none' stroke-width='2.6' stroke-linecap='square'%3E%3Cpath d='M11 26H6V6h20v20h-6M6 15h6M18 6v9h8' stroke='%23fff'/%3E%3Cpath d='M20 25v-8a9 9 0 0 0-8.5 8' stroke='%23f4b63a' stroke-width='2.2' stroke-linecap='butt'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -127,7 +128,6 @@ details summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
   </div>
   <div class="sel" id="sel">Click a piece of furniture to select it</div>
   <div class="row"><button id="rot">Rotate selected</button><button id="reset">Reset layout</button></div>
-  <div class="row"><button id="bedsize"></button></div>
   <p class="hint long">Drag to orbit, scroll or pinch to zoom, right-drag to pan. Click a piece to select it, then drag it to move; R rotates. Click empty space to deselect. Layout is shared with the <a href="../">2D plan</a> in this browser.</p>
   </div>
 </div>
@@ -158,32 +158,37 @@ const T = 12.5, E = 25, P = 7.5;
 const rooms = [
   { id:'bal',  name:'Balcony',         x:0,     y:0,     w:332.6, h:61,    walls:[10,T,T,E], kind:'out' },
   { id:'a',    name:'Bedroom 1',       x:0,     y:73.5,  w:332.6, h:297.6, walls:[T,T,E,E],  kind:'dry' },
-  { id:'b1',   name:'Bath 1',          x:345.1, y:0,     w:125.8, h:264.6, walls:[E,P,T,T],  kind:'wet' },
-  { id:'k',    name:'Kitchen',         x:478.4, y:0,     w:149.9, h:264.6, walls:[E,T,T,P],  kind:'kit' },
-  { id:'hall', name:'Living / Dining', x:345.1, y:277.1, w:283.2, h:219,   walls:[T,T,0,E],  kind:'dry' },
+  { id:'b1',   name:'Bath 1',          x:345.1, y:0,     w:125.8, h:241.3, walls:[E,P,T,T],  kind:'wet' },
+  { id:'k',    name:'Kitchen',         x:478.4, y:0,     w:149.9, h:241.3, walls:[E,T,T,P],  kind:'kit' },
+  { id:'hall', name:'Living / Dining', x:345.1, y:253.8, w:283.2, h:242.3,   walls:[T,T,0,E],  kind:'dry' },
   { id:'b',    name:'Bedroom 2',       x:640.8, y:0,     w:280.6, h:482.6, walls:[E,E,E,T],  kind:'dry' },
-  { id:'hall2',name:'Living / Dining', x:345.1, y:495.1, w:338.6, h:264.6, walls:[0,E,E,E],  kind:'dry' },
+  { id:'hall2',name:'Living / Dining', x:345.1, y:495.1, w:338.6, h:241.3, walls:[0,E,E,E],  kind:'dry' },
 ];
 const bath2 = { x:640.8, y:0, w:133.6, h:200, kind:'wet' };
 const bath2Block = { x:640.8, y:0, w:133.6+P, h:200+P };
-const basin = { x:588.3, y:277.1, w:40, h:50 };
+const basin = { x:588.3, y:253.8, w:40, h:50 };
+// o = clear opening, f = frame width on each side of it. Main and bedroom doors: 36 in clear, 40 in with frame (measured
+// 28 Dec 2026). Bath 1: 30 in with frame, same 2 in frame assumed.
 const doors = [
   { o:[252,61,75,12.5],      h:[327,73.5],    p:[327,148.5] },
-  { o:[332.6,277.1,12.5,92], h:[332.6,369.1], p:[240.6,369.1] },
-  { o:[385.7,264.6,76.2,12.5], h:[461.9,264.6], p:[461.9,188.4] },
-  { o:[628.3,392,12.5,80],   h:[640.8,472],   p:[720.8,472] },
+  { o:[332.6,274.6,12.5,91.4], h:[332.6,366], p:[241.2,366], f:5.1 },
+  { o:[390.8,241.3,66,12.5],   h:[456.8,241.3], p:[456.8,175.3], f:5.1 },
+  { o:[628.3,380.6,12.5,91.4], h:[640.8,472],   p:[732.2,472],   f:5.1 },
   { o:[774.4,115,7.5,65],    h:[774.4,180],   p:[709.4,180] },
-  { o:[352,759.7,94,25],     h:[352,759.7],   p:[352,665.7] },
+  { o:[352,736.4,91.4,25],   h:[352,736.4],   p:[352,645],   f:5.1 },
 ];
 const windows = [ [50,61,120,12.5], [505,-25,100,25], [781.9,-25,80,25] ];   // Bedroom 2's window starts flush with Bath 2's wall
+// structural column on the living room's right wall, just past the fridge: 25 in wide, sticks out 7.5 in (measured 28 Dec 2026);
+// its position along the wall is worked out from the user's photo (about 5 cm either way)
+const pillar = { x:683.7 - 19.05, y:568.3, w:19.05, h:63.5 };
 // structural column in Bedroom 2's top-right corner: on the top (outer) wall, set off the right wall.
 // 1 ft wide (user's estimate); depth and gap to the right wall are assumed.
 const column = { x:921.4 - 20 - 30.5, y:0, w:30.5, h:25 };
-const kitchenOpening = [478.4,264.6,74.9,12.5];
+const kitchenOpening = [478.4,241.3,74.9,12.5];
 // kitchen counter (top 70 cm, measured) under the window and along Bedroom 2's wall,
 // concrete shelf over the side run 126 cm above the counter (196 from the floor); 55 cm depth assumed
 const counter = { d:55, h:70, loft:196, t:7 };
-const sink = { x:580.8, y:205, w:40, h:50 };  // bottom end of the side run, on the right as you walk in (size assumed)
+const sink = { x:580.8, y:181.7, w:40, h:50 };  // bottom end of the side run, on the right as you walk in (size assumed)
 // ---------- lighting plan: wall fittings only (LED bulbs, 4 ft T8 tubes) plus desk lamps ----------
 // n = direction the fitting faces (into the room). Heights in cm from the floor.
 const LIGHTS = [
@@ -194,8 +199,8 @@ const LIGHTS = [
   { t:'bulb', x:820.6,   y:482.6, h:205, n:'N', sh:1, room:'Bedroom 2', why:'beside the cupboard mirror, lights your face' },
   { t:'bulb', x:781.9, y:100,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'window corner beside Bath 2' },
   { t:'tube', x:345.1, y:435,   h:215, n:'E', sh:1, room:'Living',    why:'upper half of the living room' },
-  { t:'tube', x:683.7, y:640,   h:215, n:'W', sh:1, room:'Living',    why:'dining half, above the fridge side' },
-  { t:'bulb', x:628.3, y:302,   h:195, n:'W',       room:'Living',    why:'above the wash basin' },
+  { t:'tube', x:578,   y:736.4, h:215, n:'N', sh:1, room:'Living',    why:'dining half, on the entry wall above the dining table' },
+  { t:'bulb', x:628.3, y:278.7,  h:195, n:'W',       room:'Living',    why:'above the wash basin' },
   { t:'tube', x:478.4, y:150,   h:215, n:'E', sh:1, room:'Kitchen',   why:'general, facing the counter so you do not shade your work' },
   { t:'tube', x:628.3, y:132,   h:185, n:'W',       room:'Kitchen',   why:'under the shelf, over the counter and sink' },
   { t:'bulb', x:345.1, y:132,   h:210, n:'E',       room:'Bath 1',    why:'' },
@@ -212,33 +217,27 @@ const catalog = [
   { id:'desk3', kind:'desk',  name:'3′ × 2′ desk', w:3*FT, d:2*FT },
   { id:'exec',  kind:'exec',  name:'Executive chair', w:66,   d:66 },
   { id:'desk4', kind:'shelfdesk', name:'4′ × 2′ study table', w:4*FT, d:2*FT },
-  { id:'chair', kind:'chair', name:'Chair',           w:46,   d:50 },
+  { id:'chair', kind:'mesh',  name:'Study chair',     w:60,   d:60 },
   { id:'mirror', kind:'mirror', name:'Standing mirror', w:55, d:40 },
   { id:'lamp',  kind:'lamp',  name:'Floor lamp',      w:50,   d:50 },
   { id:'fridge', kind:'fridge', name:'Fridge',         w:65,   d:65 },
   { id:'bed2',   kind:'bed',   name:'Bed (4′ × 6.5′)', w:4*FT, d:6.5*FT },
   { id:'cupboard', kind:'cupboard', name:'Cupboard', w:45, d:50 },
   { id:'dtable', kind:'dtable', name:'Dining table',   w:120,    d:80 },
-  { id:'din1', kind:'chair', name:'Dining chair 1', w:46, d:50, dark:1 },
-  { id:'din2', kind:'chair', name:'Dining chair 2', w:46, d:50, dark:1 },
-  { id:'din3', kind:'chair', name:'Dining chair 3', w:46, d:50, dark:1 },
-  { id:'din4', kind:'chair', name:'Dining chair 4', w:46, d:50, dark:1 },
+  { id:'din1', kind:'chair', name:'Dining chair 1', w:42.5, d:58 },
+  { id:'din2', kind:'chair', name:'Dining chair 2', w:42.5, d:58 },
+  { id:'din3', kind:'chair', name:'Dining chair 3', w:42.5, d:58 },
+  { id:'din4', kind:'chair', name:'Dining chair 4', w:42.5, d:58 },
 ];
-// Bedroom 1 bed: wide (the original) or a strict 5' x 7' plus 2 in of slack on each side (shared with the 2D plan)
-const BED_SIZES = { wide:{ w:174, d:229, label:'Wide' }, narrow:{ w:5*FT + 5.1, d:7*FT + 5.1, label:"5′ × 7′ + 2″" } };
-// the wide bed is the one bought (28 Dec 2026). Once per browser, forget the earlier narrow choice and the saved spots
-// of the pieces around the bed, so the real arrangement below applies
-let bedSize = 'wide';
+// Bedroom 1 bed: 174 x 229, the one bought. Once per browser, forget the saved spots of the pieces around it from
+// before it was bought, so the real arrangement below applies
 try {
   if (!localStorage.getItem('flat-bed-bought')) {
-    localStorage.removeItem('flat-bed-size');
     const s = JSON.parse(localStorage.getItem('flat-furn-v2'));
     if (s) { for (const k of ['bed', 'desk4', 'chair', 'exec']) delete s[k]; localStorage.setItem('flat-furn-v2', JSON.stringify(s)); }
     localStorage.setItem('flat-bed-bought', '1');
   }
-  if (localStorage.getItem('flat-bed-size') === 'narrow') bedSize = 'narrow';
 } catch (e) {}
-Object.assign(catalog.find(c => c.id === 'bed'), BED_SIZES[bedSize]);
 const layoutDefault = {
   // Bedroom 1 (wide bed), arranged by the user: bed in the top-left corner under the balcony wall,
   // headboard on the left (outer) wall; 4'x2' study table right below it on the same wall (1.7 cm to spare), chair facing it;
@@ -246,20 +245,20 @@ const layoutDefault = {
   // arched floor mirror on the bottom wall
   bed:   { x:0,     y:73.5,  rot:'W' },
   desk4: { x:0,     y:249.2, rot:'W' },
-  chair: { x:55,    y:287,   rot:'E' },
+  chair: { x:50,    y:280,   rot:'E' },
   desk3: { x:272,   y:154,   rot:'W' },
   exec:  { x:230,   y:161,   rot:'W' },
   mirror:{ x:176,   y:331.1, rot:'S' },
   // tripod floor lamp out in the living room
   lamp:  { x:498,   y:348,   rot:'N' },
-  // fridge in the living room's corner below Bedroom 2's jut, back to the right wall, facing left (west)
-  fridge:{ x:618.7, y:495.1, rot:'E' },
+  // fridge below Bedroom 2's jut, facing left (west), with about 8 in of air behind it and 2 in beside the jut
+  fridge:{ x:597,   y:499,   rot:'E' },
   // dining table along the entry wall (as in the user's photo of 28 Dec 2026): two chairs on the long side, one at each end
-  dtable:{ x:512,   y:679.7, rot:'S' },
-  din1:  { x:522,   y:641.7, rot:'N' },
-  din2:  { x:576,   y:641.7, rot:'N' },
-  din3:  { x:468,   y:696.7, rot:'W' },
-  din4:  { x:622,   y:696.7, rot:'E' },
+  dtable:{ x:518,   y:656.4, rot:'S' },
+  din1:  { x:529.8, y:610.4, rot:'N' },
+  din2:  { x:583.8, y:610.4, rot:'N' },
+  din3:  { x:472,   y:675.2, rot:'W' },
+  din4:  { x:625.7, y:675.2, rot:'E' },
   // Bedroom 2: bed headboard on the right (outer) wall, single-door cupboard in the bottom-right corner,
   // back to the right wall so its mirror faces west, toward the door
   bed2:  { x:723.2, y:240,   rot:'E' },
@@ -276,6 +275,9 @@ try { const s = JSON.parse(localStorage.getItem(KEY));
   const OLD_B1 = [
     { bed:[0,142.1,'S'], desk3:[156,73.5,'N'], exec:[181.6,138,'S'], desk4:[271.6,152.6,'E'], chair:[214,216,'W'], mirror:[180,331.1,'S'], lamp:[0,73.5,'N'] },
     { bed:[0,197.1,'W'], desk4:[0,73.5,'W'], chair:[56,86.5,'E'], desk3:[158,73.5,'N'], exec:[170.7,130,'S'], mirror:[292.6,152,'E'], lamp:[107,73.5,'N'] },
+    { chair:[55,287,'E'], din1:[522,641.7,'N'], din2:[576,641.7,'N'], din3:[468,696.7,'W'], din4:[622,696.7,'E'], fridge:[618.7,495.1,'E'], dtable:[512,679.7,'S'] },
+    { din1:[523.8,633.7,'N'], din2:[577.8,633.7,'N'], din3:[466,698.5,'W'], din4:[616,698.5,'E'] },
+    { fridge:[597,500,'E'], dtable:[524,679.7,'S'], din1:[535.8,633.7,'N'], din2:[589.8,633.7,'N'], din3:[478,698.5,'W'], din4:[625.7,698.5,'E'] },
   ];
   if (s) for (const old of OLD_B1) for (const k in old) if (s[k] && s[k].x === old[k][0] && s[k].y === old[k][1] && s[k].rot === old[k][2]) delete s[k];
   // 28 Dec 2026: Bedroom 2 moved 5.6 cm right to match the measured wall; shift a saved layout's pieces in it, once
@@ -294,7 +296,12 @@ const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // shadows only re-render when something moves (many room lights cast them)
-renderer.shadowMap.autoUpdate = false; const dirty = () => { renderer.shadowMap.needsUpdate = true; };
+renderer.shadowMap.autoUpdate = false; const dirty = () => { renderer.shadowMap.needsUpdate = true; poke(); };
+// draw only while something changes: anything that can alter the picture asks for a few more frames, otherwise the page idles
+let wake = 90; function poke(n = 40) { wake = Math.max(wake, n); }
+for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup', 'click', 'resize', 'storage', 'focus', 'visibilitychange', 'webglcontextrestored'])
+  addEventListener(ev, () => poke(), { passive:true, capture:true });
+addEventListener('pointermove', ev => { if (ev.buttons) poke(); }, { passive:true, capture:true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 stage.appendChild(renderer.domElement);
@@ -319,6 +326,7 @@ const CX = 470, CZ = 380; // model centre
 const camera = new THREE.PerspectiveCamera(40, 1, 5, 20000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495;
+controls.addEventListener('change', () => poke(5));   // orbiting and its damping
 controls.zoomToCursor = true; // scroll / pinch zooms toward the point under the cursor
 
 const HEMI_GROUND = dark ? 0x30343a : 0xb8b2a6;
@@ -346,7 +354,7 @@ const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 const M = {
   wall: mat(0xf3f0ea), cap: mat(0x9aa39f),
   dry: mat(0xd8d2c6, { roughness:.6 }), wet: mat(0xbfd0d4, { roughness:.4 }), kit: mat(0xd5d1bd, { roughness:.6 }), out: mat(0xb9b3a5),
-  door: mat(0x9c7653, { roughness:.6 }), glass: new THREE.MeshStandardMaterial({ color:0xa9d3ea, roughness:.05, metalness:.1, transparent:true, opacity:.35 }),
+  door: mat(0x9c7653, { roughness:.6 }), doorFrame: mat(0x4a3024, { roughness:.6 }), glass: new THREE.MeshStandardMaterial({ color:0xa9d3ea, roughness:.05, metalness:.1, transparent:true, opacity:.35 }),
   steel: mat(0xb9bec3, { roughness:.25, metalness:.8 }), bowl: mat(0x6f757b, { roughness:.3, metalness:.7 }),
   fitting: mat(0xf4f4f2, { roughness:.5 }),
   lamp: new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0xfff1dc, emissiveIntensity:1.6 }),
@@ -363,16 +371,18 @@ const M = {
 };
 // ---------- room masking: a room's lights only reach surfaces inside that room ----------
 // Each room is one or more floor rectangles (x0, z0, x1, z1). In the shader, a point or spot light is assigned
-// to the room containing it, and any fragment outside that room's rectangles (plus 1.5 cm, so the room's own
-// wall faces are lit) gets none of its light. Walls of any height, cut away or not, cannot leak light.
+// to the room containing it, and any fragment outside that room's rectangles (plus 4 mm, so the room's own
+// wall faces are lit: walls are drawn on a 5 mm grid) gets none of its light. Walls of any height, cut away or not, cannot leak light.
 const ROOM_RECTS = [
   [0, 73.5, 332.6, 371.1, 0],                                  // Bedroom 1
   [0, -12, 332.6, 61, 1],                                      // Balcony (to the railing)
-  [345.1, 0, 470.9, 264.6, 2],                                 // Bath 1
-  [478.4, 0, 628.3, 264.6, 3],                                 // Kitchen
-  [345.1, 277.1, 628.3, 496.1, 4], [345.1, 495.1, 683.7, 759.7, 4],                 // Living, both halves
+  [345.1, 0, 470.9, 241.3, 2],                                 // Bath 1
+  [478.4, 0, 628.3, 241.3, 3],                                 // Kitchen
+  [345.1, 253.8, 628.3, 496.1, 4], [345.1, 495.1, 683.7, 736.4, 4],                 // Living, both halves
   [781.9, 0, 921.4, 207.5, 5], [640.8, 207.5, 921.4, 482.6, 5],                     // Bedroom 2, around Bath 2
   [640.8, 0, 774.4, 200, 6],                                   // Bath 2
+  // doorway floors and jambs: balcony door with Bedroom 1, Bath 2's with Bedroom 2, the rest with Living
+  ...[...doors.map(d => d.o), kitchenOpening].map(([x, z, w, d], i) => [x + .1, z + .1, x + w - .1, z + d - .1, i === 0 ? 0 : i === 4 ? 5 : 4]),
 ];
 const RM = {
   roomRects: { value: ROOM_RECTS.map(r => new THREE.Vector4(r[0], r[1], r[2], r[3])) },
@@ -382,21 +392,23 @@ const RM_GLSL = `
 #define RM_N ${ROOM_RECTS.length}
 uniform vec4 roomRects[RM_N];
 uniform float roomIds[RM_N];
+// view space to plan coordinates (the camera is never scaled, so its inverse rotation is just the transpose)
+vec2 rmWorld(vec3 v) { return (v * mat3(viewMatrix) + cameraPosition).xz; }
 bool rmSameRoom(vec2 lp, vec2 fp) {
   float lid = -1.0;
   for (int i = 0; i < RM_N; i++) { vec4 r = roomRects[i];
     if (lp.x >= r.x && lp.x <= r.z && lp.y >= r.y && lp.y <= r.w) { lid = roomIds[i]; break; } }
   if (lid < 0.0) return true;                       // light outside every room: leave it alone
   for (int i = 0; i < RM_N; i++) { if (roomIds[i] != lid) continue; vec4 r = roomRects[i];
-    if (fp.x >= r.x - 1.5 && fp.x <= r.z + 1.5 && fp.y >= r.y - 1.5 && fp.y <= r.w + 1.5) return true; }
+    if (fp.x >= r.x - 0.4 && fp.x <= r.z + 0.4 && fp.y >= r.y - 0.4 && fp.y <= r.w + 0.4) return true; }
   return false;
 }`;
 const RM_LIGHTS = THREE.ShaderChunk.lights_fragment_begin
-  .replace('vec3 geometryPosition = - vViewPosition;', 'vec3 geometryPosition = - vViewPosition;\nmat4 rmInv = inverse( viewMatrix ); vec2 rmFrag = ( rmInv * vec4( geometryPosition, 1.0 ) ).xz;')
+  .replace('vec3 geometryPosition = - vViewPosition;', 'vec3 geometryPosition = - vViewPosition;\nvec2 rmFrag = rmWorld( geometryPosition );')
   .replace('getPointLightInfo( pointLight, geometryPosition, directLight );',
-           'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tif ( ! rmSameRoom( ( rmInv * vec4( pointLight.position, 1.0 ) ).xz, rmFrag ) ) directLight.color = vec3( 0.0 );')
+           'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tif ( ! rmSameRoom( rmWorld( pointLight.position ), rmFrag ) ) directLight.color = vec3( 0.0 );')
   .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );',
-           'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tif ( ! rmSameRoom( ( rmInv * vec4( spotLight.position, 1.0 ) ).xz, rmFrag ) ) directLight.color = vec3( 0.0 );');
+           'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tif ( ! rmSameRoom( rmWorld( spotLight.position ), rmFrag ) ) directLight.color = vec3( 0.0 );');
 function roomMask(m) {
   if (!m || !m.isMeshStandardMaterial || m.userData.rm) return;
   m.userData.rm = true;
@@ -447,8 +459,9 @@ function box(x, z, w, d, y0, y1, material, parent, shadow = true) {
   m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
 }
 
-// floors
+// floors, running through under every doorway
 const floorG = new THREE.Group(); scene.add(floorG);
+for (const o of [...doors.map(d => d.o), kitchenOpening]) box(...o, -0.5, 0.3, M.dry, floorG, false);
 for (const r of [...rooms, bath2]) box(r.x, r.y, r.w, r.h, r.kind === 'wet' && r === bath2 ? 0 : -0.5, r === bath2 ? 0.6 : 0.3, M[r.kind], floorG, false);
 
 // walls: rasterise the 2D wall poché at 0.5 cm, merge cells into boxes
@@ -466,7 +479,7 @@ fill([bath2.x, bath2.y, bath2.w, bath2.h], 0);
 for (const d of doors) fill(d.o, 0);
 for (const w of windows) fill(w, 0);
 fill(kitchenOpening, 0); fill(railing, 0);
-fill([column.x, column.y, column.w, column.h], 1);
+fill([pillar.x, pillar.y, pillar.w, pillar.h], 1); fill([column.x, column.y, column.w, column.h], 1);
 const wallRects = [];
 { let open = new Map();
   for (let j = 0; j <= NY; j++) {
@@ -487,6 +500,10 @@ function buildArch(H) {
   const lintel = (r, from) => { if (H > from) box(r[0], r[1], r[2], r[3], from, H, M.wall, archG); };
   for (const d of doors) {
     lintel(d.o, 210);
+    // wooden frame: two jambs and a head, 1 cm proud of the wall on both sides
+    if (d.f) { const [x, y, w, h] = d.o, f = d.f, y1 = Math.min(H + .3, 210 + f);
+      if (w > h) { box(x - f, y - 1, f, h + 2, 0, y1, M.doorFrame, archG); box(x + w, y - 1, f, h + 2, 0, y1, M.doorFrame, archG); if (H > 210) box(x, y - 1, w, h + 2, 209.5, 210 + f, M.doorFrame, archG); }
+      else { box(x - 1, y - f, w + 2, f, 0, y1, M.doorFrame, archG); box(x - 1, y + h, w + 2, f, 0, y1, M.doorFrame, archG); if (H > 210) box(x - 1, y, w + 2, h, 209.5, 210 + f, M.doorFrame, archG); } }
     // door leaf, shown open at 90 degrees
     const [hx, hy] = d.h, [px, py] = d.p, len = Math.hypot(px-hx, py-hy);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(len, 205, 3.5), M.door);
@@ -508,7 +525,7 @@ function buildArch(H) {
   box(railing[0], -8, railing[2], 6, 100, 105, M.frame, archG);
   // kitchen counter: thin slab with a front lip, open underneath
   const cd = counter.d, cx = 628.3 - cd;
-  for (const [x, y, w, d] of [[478.4, 0, 149.9 - cd, cd], [cx, 0, cd, 264.6]]) {
+  for (const [x, y, w, d] of [[478.4, 0, 149.9 - cd, cd], [cx, 0, cd, 241.3]]) {
     box(x, y, w, d, counter.h - 3, counter.h, M.counter, archG);
     box(x, y, w, d, counter.h - counter.t, counter.h - 3, M.counterEdge, archG);
   }
@@ -517,7 +534,7 @@ function buildArch(H) {
   box(sink.x + 3, sink.y + 3, sink.w - 10, sink.h - 6, counter.h + .4, counter.h + .5, M.bowl, archG, false);
   box(sink.x + sink.w - 5, sink.y + sink.h/2 - 1.5, 3, 3, counter.h, counter.h + 28, M.steel, archG);
   box(sink.x + sink.w - 20, sink.y + sink.h/2 - 1.2, 17, 2.4, counter.h + 26, counter.h + 28.5, M.steel, archG);
-  if (H >= counter.loft) box(cx, 0, cd, 264.6, counter.loft, counter.loft + 8, M.wall, archG);
+  if (H >= counter.loft) box(cx, 0, cd, 241.3, counter.loft, counter.loft + 8, M.wall, archG);
   // wall light fittings (drawn when the wall is tall enough to hold them)
   for (const L of LIGHTS) {
     if (H < L.h + 5) continue;
@@ -618,7 +635,7 @@ const ghost = new THREE.Group(); scene.add(ghost);
   for (const d of doors) gbox(...d.o, 210, 300);
   gbox(...kitchenOpening, 210, 300);
   for (const w of windows) { gbox(...w, 0, 90); gbox(...w, 210, 300); }
-  gbox(628.3 - counter.d, 0, counter.d, 264.6, counter.loft, counter.loft + 8);
+  gbox(628.3 - counter.d, 0, counter.d, 241.3, counter.loft, counter.loft + 8);
 }
 const roomLights = [];
 for (const L of LIGHTS) {
@@ -637,7 +654,7 @@ for (const L of LIGHTS) {
 // room tags (hidden at eye level, where they would show through walls)
 const tags = [];
 for (const [name, x, z, sub] of [['Bedroom 1',166,222,'332.6 × 297.6'],['Bedroom 2',845,330,'280.6 × 482.6'],['Living / Dining',470,600,'338.6 × 482.6'],
-  ['Kitchen',554,130,''],['Bath 1',412,130,''],['Bath 2',702,100,''],['Balcony',166,30,''],['Entry',399,800,'']]) {
+  ['Kitchen',554,130,''],['Bath 1',412,130,''],['Bath 2',702,100,''],['Balcony',166,30,''],['Entry',399,777,'']]) {
   const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = name + (sub ? `<small>${sub}</small>` : '');
   const o = new CSS2DObject(d); o.position.set(x, 5, z); scene.add(o); tags.push(o);
 }
@@ -654,10 +671,10 @@ const fits = (() => {
   for (const r of rooms) fill([r.x, r.y, r.w, r.h], 0);
   fill([bath2Block.x, bath2Block.y, bath2Block.w, bath2Block.h], 1); fill([bath2.x, bath2.y, bath2.w, bath2.h], 0);
   for (const d of doors) fill(d.o, 0);
-  fill([478.4, 264.6, 74.9, 12.5], 0);                                             // kitchen opening
+  fill([478.4, 241.3, 74.9, 12.5], 0);                                             // kitchen opening
   fill([basin.x, basin.y, basin.w, basin.h], 1);
-  fill([column.x, column.y, column.w, column.h], 1);                               // Bedroom 2 column
-  fill([478.4, 0, 149.9, counter.d], 1); fill([628.3 - counter.d, 0, counter.d, 264.6], 1);   // kitchen counter
+  fill([pillar.x, pillar.y, pillar.w, pillar.h], 1); fill([column.x, column.y, column.w, column.h], 1);                               // Bedroom 2 column
+  fill([478.4, 0, 149.9, counter.d], 1); fill([628.3 - counter.d, 0, counter.d, 241.3], 1);   // kitchen counter
   const W1 = NX + 1, S = new Int32Array(W1 * (NY + 1));
   for (let j = 0; j < NY; j++) { let row = 0; for (let i = 0; i < NX; i++) { row += g[j*NX + i]; S[(j+1)*W1 + i+1] = S[j*W1 + i+1] + row; } }
   return b => {
@@ -685,13 +702,13 @@ function moveTo(L, c) {
 
 // ---------- furniture ----------
 const FM = {
-  wood: mat(0x8a6646, { roughness:.55 }), oak: mat(0xb48a5e, { roughness:.5 }), linen: mat(0xf1efe9),
-  duvet: mat(0x4560c8, { roughness:.9 }), pillow: mat(0xffffff), black: mat(0x24272d, { roughness:.6 }),
-  metal: mat(0x8d949c, { roughness:.35, metalness:.6 }), fabric: mat(0x50607a, { roughness:.95 }),
-  char: mat(0x2b2c2f, { roughness:.6 }), ash: mat(0xcfc6b6, { roughness:.55 }), steel: mat(0x1f2023, { roughness:.4, metalness:.5 }),
-  walnut: mat(0x5e3128, { roughness:.5 }), white: mat(0xf2f0eb, { roughness:.45 }),
+  oak: mat(0xb48a5e, { roughness:.5 }), linen: mat(0xf1efe9),
+  pillow: mat(0xffffff), black: mat(0x24272d, { roughness:.6 }),
+  metal: mat(0x8d949c, { roughness:.35, metalness:.6 }), 
+  char: mat(0x2b2c2f, { roughness:.6 }), 
+  white: mat(0xf2f0eb, { roughness:.45 }),
   mahogany: mat(0x7d3527, { roughness:.45 }),
-  teak: mat(0x6e3526, { roughness:.4 }), espresso: mat(0x3a211b, { roughness:.45 }),
+  dwood: mat(0x4e2b20, { roughness:.38 }), seat: mat(0x17181a, { roughness:.9 }),
   honey: mat(0xc07a2e, { roughness:.45 }), leaf: mat(0x3f8a3a, { roughness:.8 }),
   shade: new THREE.MeshStandardMaterial({ roughness:.9, side: THREE.DoubleSide, emissive:0xffc98a, emissiveIntensity:.35 }),
   gloss: mat(0x1a1c20, { roughness:.12, metalness:.4 }), chrome: mat(0xc4c8cc, { roughness:.2, metalness:.9 }),
@@ -714,6 +731,29 @@ const FM = {
 // reflections only for the mirror glass and its gold frame
 { const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
   FM.gold.envMap = env; FM.glass.envMap = env; FM.gloss.envMap = env; FM.chrome.envMap = env; M.steel.envMap = env; M.bowl.envMap = env; M.mirror.envMap = env; FM.gold.envMapIntensity = .9; }
+// rounded panel standing in the XY plane, bottom edge at y = 0: w wide at the bottom, wt at the top, t thick (toward +z)
+function panel(w, h, t, r, m, parent, wt = w, holes = []) {
+  const s = new THREE.Shape(), a = w/2, b = wt/2;
+  s.moveTo(-a + r, 0); s.lineTo(a - r, 0); s.quadraticCurveTo(a, 0, a, r); s.lineTo(b, h - r); s.quadraticCurveTo(b, h, b - r, h);
+  s.lineTo(-b + r, h); s.quadraticCurveTo(-b, h, -b, h - r); s.lineTo(-a, r); s.quadraticCurveTo(-a, 0, -a + r, 0);
+  for (const [x, y, hw, hh] of holes) { const p = new THREE.Path(); p.moveTo(x, y); p.lineTo(x, y + hh); p.lineTo(x + hw, y + hh); p.lineTo(x + hw, y); p.lineTo(x, y); s.holes.push(p); }
+  const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth:t, bevelEnabled:!holes.length, bevelThickness:.4, bevelSize:.4, bevelSegments:2, curveSegments:6 }), m);
+  o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+}
+// tapered square leg from a (size sa) to b (size sb)
+function leg4(a, b, sa, sb, m, parent) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), geo = new THREE.CylinderGeometry(sb/Math.SQRT2, sa/Math.SQRT2, A.distanceTo(B), 4);
+  geo.rotateY(Math.PI/4); const o = new THREE.Mesh(geo.toNonIndexed(), m); o.geometry.computeVertexNormals();
+  o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  o.castShadow = true; parent.add(o);
+}
+// five-star swivel base with twin-wheel casters and a gas column up to `top`
+function swivelBase(R, m, top, g) {
+  rod([0, 8, 0], [0, 22, 0], 3.4, m, g, 2.8); rod([0, 20, 0], [0, top, 0], 2.4, FM.black, g);
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 + Math.PI/2, x = Math.cos(a), z = Math.sin(a), r = R - 3;
+    rod([0, 13, 0], [x*r*.55, 12, z*r*.55], 2.2, m, g, 1.9); rod([x*r*.53, 12, z*r*.53], [x*r, 7, z*r], 1.9, m, g, 1.4);
+    for (const s of [-1, 1]) rod([x*r - z*s*.6, 2.8, z*r + x*s*.6], [x*r - z*s*2.6, 2.8, z*r + x*s*2.6], 2.8, FM.char, g); }
+}
 // arch-topped outline: straight sides, semicircle top, inset by i
 function archShape(w, h, i) {
   const s = new THREE.Shape(), r = w/2 - i;
@@ -935,28 +975,60 @@ function piece(c) {
     const jar = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 4.5, 20), FM.jar); jar.position.set(21, T + 2.25, -4); g.add(jar);
     const bottle = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 11, 16), FM.black); bottle.position.set(33, T + 5.5, -10); bottle.castShadow = true; g.add(bottle);
   } else if (c.kind === 'dtable') {
-    // dining table: dark wood top, slim splayed round legs (120 x 80 measured, 75 cm height assumed)
-    add(X, Z, W, D, 72, 75, FM.espresso); add(X + 9, Z + 9, W - 18, D - 18, 65, 72, FM.espresso);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod([sx*(W/2 - 4), 0, sz*(D/2 - 4)], [sx*(W/2 - 11), 71, sz*(D/2 - 11)], 1.6, FM.espresso, g, 2.6);
-  } else if (c.kind === 'chair') {
-    // solid wood dining chair: square legs, flat seat with a front lip, back legs rise into a wide panel back
-    const wd = c.dark ? FM.espresso : FM.teak, L = 3.6, sy = 44, st = 2.4, sw = W - 2, sd = D - 6, sz = Z + 4;
-    add(-sw/2, sz, sw, sd, sy, sy + st, wd);                                          // seat
-    add(-sw/2 + 2, sz + 2, sw - 4, sd - 4, sy - 5, sy, wd);                            // apron rails (seen as a box under the seat)
-    for (const lx of [-sw/2 + 2, sw/2 - 2 - L]) {
-      add(lx, sz + sd - 2 - L, L, L, 0, sy - 5, wd);                                   // front legs
-      add(lx, sz + 1, L, L, 0, 76, wd);                                                // back legs rise to the backrest
+    // dining table (from the product photo): thin top with a bevelled underside, round tapered legs splayed outward with
+    // black collars, shallow arched aprons. 120 x 80 x 75 cm (product spec)
+    const wd = FM.dwood, hx = W/2, hz = D/2;
+    add(X, Z, W, D, 74, 75, wd);
+    const bev = new THREE.Mesh(new THREE.BoxGeometry(W, 2, D), wd), ps = bev.geometry.attributes.position;
+    for (let i = 0; i < ps.count; i++) if (ps.getY(i) < 0) { ps.setX(i, ps.getX(i) * (hx - 2.5) / hx); ps.setZ(i, ps.getZ(i) * (hz - 2.5) / hz); }
+    bev.geometry.computeVertexNormals(); bev.position.y = 73; bev.castShadow = true; g.add(bev);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const f = [sx*(hx - 7), 0, sz*(hz - 7)], t = [sx*(hx - 13), 72, sz*(hz - 12)], k = f.map((v, i) => v + (t[i] - v) * .88);
+      rod(f, k, 1.6, wd, g, 2.3); rod(k, t, 2.4, FM.black, g, 2.5);
     }
-    add(-sw/2 - .5, sz - .5, sw + 1, 2.4, 60, 82, wd);                                  // backrest panel
+    const ap = (len, x, z, ry) => { const s = new THREE.Shape(); s.moveTo(-len/2, 0); s.lineTo(len/2, 0); s.lineTo(len/2, -5); s.lineTo(0, -.8); s.lineTo(-len/2, -5);
+      const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth:2, bevelEnabled:false }), wd); o.rotation.y = ry; o.position.set(x, 72, z); o.castShadow = true; g.add(o); };
+    ap(W - 28, 0, hz - 13, 0); ap(W - 28, 0, -hz + 11, 0); ap(D - 26, hx - 14, 0, Math.PI/2); ap(D - 26, -hx + 12, 0, Math.PI/2);
+  } else if (c.kind === 'chair') {
+    // solid wood dining chair (from the product photo): flat seat with rounded corners, tapered square legs,
+    // back legs kicked out below the seat and leaning back above it, one wide rounded back panel.
+    // 42.5 x 58 x 80 cm (product spec)
+    const wd = FM.dwood, sw = W - 1, lx = W/2 - 3, zb = Z + 13;   // zb: back legs at seat level
+    const seat = panel(sw, D - 12, 1.6, 4, wd, g, sw - 4); seat.rotation.x = -Math.PI/2; seat.position.set(0, 43.4, Z + D - .5);   // wide edge at the front
+    add(-lx, Z + D - 7, 2*lx, 2, 38, 43, wd); add(-lx, zb, 2*lx, 2, 38, 43, wd);
+    for (const sx of [-1, 1]) {
+      add(sx*lx - 1, zb, 2, D - 19, 38, 43, wd);
+      leg4([sx*lx, 43, Z + D - 6], [sx*(lx + 1), 0, Z + D - 3], 4, 2.8, wd, g);
+      leg4([sx*lx, 44, zb], [sx*(lx + 1), 0, Z + 2], 4.4, 2.8, wd, g);
+      leg4([sx*lx, 42, zb], [sx*lx, 77, zb - 6], 4.4, 2.6, wd, g);
+    }
+    const back = panel(sw, 21, 1.4, 2.5, wd, g); back.rotation.x = -.165; back.position.set(0, 58.7, zb - 1.2);
   } else {
-    const exec = c.kind === 'exec', seatY = 46, backTop = exec ? 120 : 88;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, seatY - 8, 12), FM.metal); pole.position.y = (seatY - 8)/2 + 6; pole.castShadow = true; g.add(pole);
-    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, leg = new THREE.Mesh(new THREE.BoxGeometry(W*0.42, 3, 4), FM.black);
-      leg.position.set(Math.cos(a)*W*0.2, 4, Math.sin(a)*W*0.2); leg.rotation.y = -a; leg.castShadow = true; g.add(leg); }
-    const sw = exec ? W - 14 : W - 4;
-    add(-sw/2, Z+10, sw, D-12, seatY - 8, seatY, exec ? FM.black : FM.fabric);
-    add(-sw/2, Z+2, sw, exec ? 10 : 6, seatY, backTop, exec ? FM.black : FM.fabric);
-    if (exec) for (const ax of [X, X+W-7]) { add(ax, Z+14, 7, D-24, seatY+16, seatY+20, FM.black); add(ax+2, Z+D-16, 3, 3, seatY, seatY+16, FM.metal); }
+    // swivel desk chairs, from the product photos.
+    // exec: black base, T arms, tall ribbed back with a headrest. mesh: chrome base, loop arms, slotted mesh back, thick cushion
+    const exec = c.kind === 'exec', sy = 48;
+    swivelBase(W/2, exec ? FM.black : FM.chrome, sy - 8, g);
+    add(-11, -10, 22, 20, sy - 10, sy - 7, FM.black);
+    const sw = exec ? 50 : 48, sd = exec ? 48 : 46, z0 = Z + 12, th = exec ? 6 : 7;
+    const seat = panel(sw, sd, th - .8, 7, FM.seat, g, sw - 5); seat.rotation.x = -Math.PI/2; seat.position.set(0, sy - th, z0 + sd);
+    const bh = exec ? 52 : 50, bw = exec ? 42 : 46, bt = exec ? 46 : 38, holes = [], n = exec ? 15 : 9;
+    for (let i = 0; i < n; i++) { const y = 6 + i * (bh - 11) / n, w = exec ? 9 + 4 * Math.abs(Math.sin(i * 1.3)) : 9 + i * .45, h = exec ? .9 : 2;
+      holes.push([-1.8 - w, y, w, h], [1.8, y, w, h]); }
+    const bk = new THREE.Group(); bk.position.set(0, sy + 3, z0 + 1); bk.rotation.x = -.13; g.add(bk);
+    panel(bw, bh, 1.4, 4, FM.seat, bk, bt, holes);
+    for (const sx of [-1, 1]) rod([sx*(bw/2 - .5), 3, .7], [sx*(bt/2 - .5), bh - 3, .7], .9, FM.black, bk);              // side frame
+    rod([0, -10, -1.5], [0, exec ? bh + 4 : 14, -1.5], 1.6, FM.black, bk);                                              // spine
+    if (exec) { const hd = panel(27, 13, 5, 4, FM.seat, bk); hd.position.set(0, bh + 2, -1.5); }
+    for (const sx of [-1, 1]) {
+      const ax = sx * (W/2 - 5);
+      if (exec) {   // height-adjustable T arms
+        rod([sx*16, sy - 8, 0], [ax, sy - 6, 0], 1.6, FM.black, g); rod([ax, sy - 7, 0], [ax, 65, -3], 2.2, FM.black, g, 1.8);
+        add(ax - 4, -15, 8, 25, 65, 67.5, FM.char);
+      } else {      // one-piece loop arms: up from the seat side, forward over the top, back down to the seat
+        const y0 = sy - 5, pts = [[0, y0, -14], [0, y0 + 14, -17], [0, 68, -13], [0, 69, 0], [0, 64, 11], [0, y0 + 8, 12], [0, y0, 4]].map(p => new THREE.Vector3(ax, p[1], p[2]));
+        const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', .5), 40, 1.7, 8, true), FM.black); tb.castShadow = true; g.add(tb);
+      }
+    }
   }
   g.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
   return g;
@@ -1027,20 +1099,6 @@ addEventListener('keydown', ev => { if (walk.on) return; if ((ev.key === 'r' || 
 document.getElementById('rot').onclick = rotateSel;
 document.getElementById('rotfloat').onclick = rotateSel;
 document.getElementById('reset').onclick = () => { layout = JSON.parse(JSON.stringify(layoutDefault)); catalog.forEach(c => place(c.id)); save(); };
-function setBedSize(k, fromStorage) {
-  const c = catalog.find(c => c.id === 'bed'), L = layout.bed, old = { w:c.w, d:c.d, k:bedSize };
-  const f = footprint('bed'), cx = L.x + f.w/2, cy = L.y + f.h/2;
-  bedSize = k; c.w = BED_SIZES[k].w; c.d = BED_SIZES[k].d;
-  const f2 = footprint('bed'), n = nearestFit({ x:Math.round(cx - f2.w/2), y:Math.round(cy - f2.h/2), w:f2.w, h:f2.h }, 120);
-  if (!n) { bedSize = old.k; c.w = old.w; c.d = old.d; return; }   // no room for the bigger bed here
-  L.x = n.x; L.y = n.y;
-  furnG.remove(objs.bed); const g = piece(c); g.userData.id = 'bed'; objs.bed = g; furnG.add(g);
-  document.getElementById('bedsize').textContent = 'Bed size: ' + BED_SIZES[k].label + ' (switch)';
-  place('bed'); select(selected); save();
-  if (!fromStorage) try { localStorage.setItem('flat-bed-size', k); } catch (e) {}
-}
-document.getElementById('bedsize').textContent = 'Bed size: ' + BED_SIZES[bedSize].label + ' (switch)';
-document.getElementById('bedsize').onclick = () => setBedSize(bedSize === 'wide' ? 'narrow' : 'wide');
 addEventListener('storage', e => { if (e.key !== KEY) return; try { const s = JSON.parse(e.newValue); for (const k in layout) if (s[k]) layout[k] = s[k]; catalog.forEach(c => place(c.id)); } catch (er) {} });
 
 // ---------- light switches: one per room (fittings plus any desk / floor lamp standing in it) and global light (sun + sky) ----------
@@ -1089,7 +1147,7 @@ const views = {
   overview: { pos:[CX - 300, 1650, CZ + 700], target:[CX, 0, CZ - 30] },
   top:      { pos:[CX, 1700, CZ + 1], target:[CX, 0, CZ] },
   bed1:     { pos:[322, 285, 365], target:[95, 15, 165] },
-  living:   { pos:[400, 160, 750], target:[560, 90, 300] },
+  living:   { pos:[400, 160, 725], target:[560, 90, 300] },
 };
 let anim = null;
 function goView(name, instant) {
@@ -1258,6 +1316,9 @@ renderer.setAnimationLoop(now => {
     }
     controls.update();
   }
+  if (walk.on || anim) poke(3);
+  if (wake <= 0) return;
+  wake--;
   const showTags = camera.position.y > 450; for (const t of tags) t.visible = showTags;
   renderer.render(scene, camera); labelR.render(scene, camera);
 });

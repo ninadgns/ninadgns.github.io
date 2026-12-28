@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Chair · furniture reference</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232447c9'/%3E%3Cg fill='none' stroke-width='2.6' stroke-linecap='square'%3E%3Cpath d='M11 26H6V6h20v20h-6M6 15h6M18 6v9h8' stroke='%23fff'/%3E%3Cpath d='M20 25v-8a9 9 0 0 0-8.5 8' stroke='%23f4b63a' stroke-width='2.2' stroke-linecap='butt'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{--paper:#1b1f22;--sheet:#252a2e;--ink:#e6ebe8;--muted:#9aa6a0;--rule:#3a4146;--accent:#9db0ff;color-scheme:dark}
 *{box-sizing:border-box}
@@ -126,28 +127,28 @@ const catalog = [
   { id:'desk3', kind:'desk',  name:'3′ × 2′ desk', w:3*FT, d:2*FT },
   { id:'exec',  kind:'exec',  name:'Executive chair', w:66,   d:66 },
   { id:'desk4', kind:'shelfdesk', name:'4′ × 2′ study table', w:4*FT, d:2*FT },
-  { id:'chair', kind:'chair', name:'Chair',           w:46,   d:50 },
+  { id:'chair', kind:'mesh',  name:'Study chair',     w:60,   d:60 },
   { id:'mirror', kind:'mirror', name:'Standing mirror', w:55, d:40 },
   { id:'lamp',  kind:'lamp',  name:'Floor lamp',      w:50,   d:50 },
   { id:'fridge', kind:'fridge', name:'Fridge',         w:65,   d:65 },
   { id:'bed2',   kind:'bed',   name:'Bed (4′ × 6.5′)', w:4*FT, d:6.5*FT },
   { id:'cupboard', kind:'cupboard', name:'Cupboard', w:45, d:50 },
   { id:'dtable', kind:'dtable', name:'Dining table',   w:120,    d:80 },
-  { id:'din1', kind:'chair', name:'Dining chair 1', w:46, d:50, dark:1 },
-  { id:'din2', kind:'chair', name:'Dining chair 2', w:46, d:50, dark:1 },
-  { id:'din3', kind:'chair', name:'Dining chair 3', w:46, d:50, dark:1 },
-  { id:'din4', kind:'chair', name:'Dining chair 4', w:46, d:50, dark:1 },
+  { id:'din1', kind:'chair', name:'Dining chair 1', w:42.5, d:58 },
+  { id:'din2', kind:'chair', name:'Dining chair 2', w:42.5, d:58 },
+  { id:'din3', kind:'chair', name:'Dining chair 3', w:42.5, d:58 },
+  { id:'din4', kind:'chair', name:'Dining chair 4', w:42.5, d:58 },
 ];
 
 // ---------- furniture ----------
 const FM = {
-  wood: mat(0x8a6646, { roughness:.55 }), oak: mat(0xb48a5e, { roughness:.5 }), linen: mat(0xf1efe9),
-  duvet: mat(0x4560c8, { roughness:.9 }), pillow: mat(0xffffff), black: mat(0x24272d, { roughness:.6 }),
-  metal: mat(0x8d949c, { roughness:.35, metalness:.6 }), fabric: mat(0x50607a, { roughness:.95 }),
-  char: mat(0x2b2c2f, { roughness:.6 }), ash: mat(0xcfc6b6, { roughness:.55 }), steel: mat(0x1f2023, { roughness:.4, metalness:.5 }),
-  walnut: mat(0x5e3128, { roughness:.5 }), white: mat(0xf2f0eb, { roughness:.45 }),
+  oak: mat(0xb48a5e, { roughness:.5 }), linen: mat(0xf1efe9),
+  pillow: mat(0xffffff), black: mat(0x24272d, { roughness:.6 }),
+  metal: mat(0x8d949c, { roughness:.35, metalness:.6 }), 
+  char: mat(0x2b2c2f, { roughness:.6 }), 
+  white: mat(0xf2f0eb, { roughness:.45 }),
   mahogany: mat(0x7d3527, { roughness:.45 }),
-  teak: mat(0x6e3526, { roughness:.4 }), espresso: mat(0x3a211b, { roughness:.45 }),
+  dwood: mat(0x4e2b20, { roughness:.38 }), seat: mat(0x17181a, { roughness:.9 }),
   honey: mat(0xc07a2e, { roughness:.45 }), leaf: mat(0x3f8a3a, { roughness:.8 }),
   shade: new THREE.MeshStandardMaterial({ roughness:.9, side: THREE.DoubleSide, emissive:0xffc98a, emissiveIntensity:.35 }),
   gloss: mat(0x1a1c20, { roughness:.12, metalness:.4 }), chrome: mat(0xc4c8cc, { roughness:.2, metalness:.9 }),
@@ -170,6 +171,29 @@ const FM = {
 // reflections only for the mirror glass and its gold frame
 { const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
   FM.gold.envMap = env; FM.glass.envMap = env; FM.gloss.envMap = env; FM.chrome.envMap = env; M.steel.envMap = env; M.bowl.envMap = env; M.mirror.envMap = env; FM.gold.envMapIntensity = .9; }
+// rounded panel standing in the XY plane, bottom edge at y = 0: w wide at the bottom, wt at the top, t thick (toward +z)
+function panel(w, h, t, r, m, parent, wt = w, holes = []) {
+  const s = new THREE.Shape(), a = w/2, b = wt/2;
+  s.moveTo(-a + r, 0); s.lineTo(a - r, 0); s.quadraticCurveTo(a, 0, a, r); s.lineTo(b, h - r); s.quadraticCurveTo(b, h, b - r, h);
+  s.lineTo(-b + r, h); s.quadraticCurveTo(-b, h, -b, h - r); s.lineTo(-a, r); s.quadraticCurveTo(-a, 0, -a + r, 0);
+  for (const [x, y, hw, hh] of holes) { const p = new THREE.Path(); p.moveTo(x, y); p.lineTo(x, y + hh); p.lineTo(x + hw, y + hh); p.lineTo(x + hw, y); p.lineTo(x, y); s.holes.push(p); }
+  const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth:t, bevelEnabled:!holes.length, bevelThickness:.4, bevelSize:.4, bevelSegments:2, curveSegments:6 }), m);
+  o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+}
+// tapered square leg from a (size sa) to b (size sb)
+function leg4(a, b, sa, sb, m, parent) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), geo = new THREE.CylinderGeometry(sb/Math.SQRT2, sa/Math.SQRT2, A.distanceTo(B), 4);
+  geo.rotateY(Math.PI/4); const o = new THREE.Mesh(geo.toNonIndexed(), m); o.geometry.computeVertexNormals();
+  o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  o.castShadow = true; parent.add(o);
+}
+// five-star swivel base with twin-wheel casters and a gas column up to `top`
+function swivelBase(R, m, top, g) {
+  rod([0, 8, 0], [0, 22, 0], 3.4, m, g, 2.8); rod([0, 20, 0], [0, top, 0], 2.4, FM.black, g);
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 + Math.PI/2, x = Math.cos(a), z = Math.sin(a), r = R - 3;
+    rod([0, 13, 0], [x*r*.55, 12, z*r*.55], 2.2, m, g, 1.9); rod([x*r*.53, 12, z*r*.53], [x*r, 7, z*r], 1.9, m, g, 1.4);
+    for (const s of [-1, 1]) rod([x*r - z*s*.6, 2.8, z*r + x*s*.6], [x*r - z*s*2.6, 2.8, z*r + x*s*2.6], 2.8, FM.char, g); }
+}
 // arch-topped outline: straight sides, semicircle top, inset by i
 function archShape(w, h, i) {
   const s = new THREE.Shape(), r = w/2 - i;
@@ -333,28 +357,60 @@ function piece(c) {
     add(X+3, Z+3, W-6, 2, 40, 70, FM.black);
 
   } else if (c.kind === 'dtable') {
-    // dining table: dark wood top, slim splayed round legs (120 x 80 measured, 75 cm height assumed)
-    add(X, Z, W, D, 72, 75, FM.espresso); add(X + 9, Z + 9, W - 18, D - 18, 65, 72, FM.espresso);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod([sx*(W/2 - 4), 0, sz*(D/2 - 4)], [sx*(W/2 - 11), 71, sz*(D/2 - 11)], 1.6, FM.espresso, g, 2.6);
-  } else if (c.kind === 'chair') {
-    // solid wood dining chair: square legs, flat seat with a front lip, back legs rise into a wide panel back
-    const wd = c.dark ? FM.espresso : FM.teak, L = 3.6, sy = 44, st = 2.4, sw = W - 2, sd = D - 6, sz = Z + 4;
-    add(-sw/2, sz, sw, sd, sy, sy + st, wd);                                          // seat
-    add(-sw/2 + 2, sz + 2, sw - 4, sd - 4, sy - 5, sy, wd);                            // apron rails (seen as a box under the seat)
-    for (const lx of [-sw/2 + 2, sw/2 - 2 - L]) {
-      add(lx, sz + sd - 2 - L, L, L, 0, sy - 5, wd);                                   // front legs
-      add(lx, sz + 1, L, L, 0, 76, wd);                                                // back legs rise to the backrest
+    // dining table (from the product photo): thin top with a bevelled underside, round tapered legs splayed outward with
+    // black collars, shallow arched aprons. 120 x 80 x 75 cm (product spec)
+    const wd = FM.dwood, hx = W/2, hz = D/2;
+    add(X, Z, W, D, 74, 75, wd);
+    const bev = new THREE.Mesh(new THREE.BoxGeometry(W, 2, D), wd), ps = bev.geometry.attributes.position;
+    for (let i = 0; i < ps.count; i++) if (ps.getY(i) < 0) { ps.setX(i, ps.getX(i) * (hx - 2.5) / hx); ps.setZ(i, ps.getZ(i) * (hz - 2.5) / hz); }
+    bev.geometry.computeVertexNormals(); bev.position.y = 73; bev.castShadow = true; g.add(bev);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const f = [sx*(hx - 7), 0, sz*(hz - 7)], t = [sx*(hx - 13), 72, sz*(hz - 12)], k = f.map((v, i) => v + (t[i] - v) * .88);
+      rod(f, k, 1.6, wd, g, 2.3); rod(k, t, 2.4, FM.black, g, 2.5);
     }
-    add(-sw/2 - .5, sz - .5, sw + 1, 2.4, 60, 82, wd);                                  // backrest panel
+    const ap = (len, x, z, ry) => { const s = new THREE.Shape(); s.moveTo(-len/2, 0); s.lineTo(len/2, 0); s.lineTo(len/2, -5); s.lineTo(0, -.8); s.lineTo(-len/2, -5);
+      const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth:2, bevelEnabled:false }), wd); o.rotation.y = ry; o.position.set(x, 72, z); o.castShadow = true; g.add(o); };
+    ap(W - 28, 0, hz - 13, 0); ap(W - 28, 0, -hz + 11, 0); ap(D - 26, hx - 14, 0, Math.PI/2); ap(D - 26, -hx + 12, 0, Math.PI/2);
+  } else if (c.kind === 'chair') {
+    // solid wood dining chair (from the product photo): flat seat with rounded corners, tapered square legs,
+    // back legs kicked out below the seat and leaning back above it, one wide rounded back panel.
+    // 42.5 x 58 x 80 cm (product spec)
+    const wd = FM.dwood, sw = W - 1, lx = W/2 - 3, zb = Z + 13;   // zb: back legs at seat level
+    const seat = panel(sw, D - 12, 1.6, 4, wd, g, sw - 4); seat.rotation.x = -Math.PI/2; seat.position.set(0, 43.4, Z + D - .5);   // wide edge at the front
+    add(-lx, Z + D - 7, 2*lx, 2, 38, 43, wd); add(-lx, zb, 2*lx, 2, 38, 43, wd);
+    for (const sx of [-1, 1]) {
+      add(sx*lx - 1, zb, 2, D - 19, 38, 43, wd);
+      leg4([sx*lx, 43, Z + D - 6], [sx*(lx + 1), 0, Z + D - 3], 4, 2.8, wd, g);
+      leg4([sx*lx, 44, zb], [sx*(lx + 1), 0, Z + 2], 4.4, 2.8, wd, g);
+      leg4([sx*lx, 42, zb], [sx*lx, 77, zb - 6], 4.4, 2.6, wd, g);
+    }
+    const back = panel(sw, 21, 1.4, 2.5, wd, g); back.rotation.x = -.165; back.position.set(0, 58.7, zb - 1.2);
   } else {
-    const exec = c.kind === 'exec', seatY = 46, backTop = exec ? 120 : 88;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, seatY - 8, 12), FM.metal); pole.position.y = (seatY - 8)/2 + 6; pole.castShadow = true; g.add(pole);
-    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, leg = new THREE.Mesh(new THREE.BoxGeometry(W*0.42, 3, 4), FM.black);
-      leg.position.set(Math.cos(a)*W*0.2, 4, Math.sin(a)*W*0.2); leg.rotation.y = -a; leg.castShadow = true; g.add(leg); }
-    const sw = exec ? W - 14 : W - 4;
-    add(-sw/2, Z+10, sw, D-12, seatY - 8, seatY, exec ? FM.black : FM.fabric);
-    add(-sw/2, Z+2, sw, exec ? 10 : 6, seatY, backTop, exec ? FM.black : FM.fabric);
-    if (exec) for (const ax of [X, X+W-7]) { add(ax, Z+14, 7, D-24, seatY+16, seatY+20, FM.black); add(ax+2, Z+D-16, 3, 3, seatY, seatY+16, FM.metal); }
+    // swivel desk chairs, from the product photos.
+    // exec: black base, T arms, tall ribbed back with a headrest. mesh: chrome base, loop arms, slotted mesh back, thick cushion
+    const exec = c.kind === 'exec', sy = 48;
+    swivelBase(W/2, exec ? FM.black : FM.chrome, sy - 8, g);
+    add(-11, -10, 22, 20, sy - 10, sy - 7, FM.black);
+    const sw = exec ? 50 : 48, sd = exec ? 48 : 46, z0 = Z + 12, th = exec ? 6 : 7;
+    const seat = panel(sw, sd, th - .8, 7, FM.seat, g, sw - 5); seat.rotation.x = -Math.PI/2; seat.position.set(0, sy - th, z0 + sd);
+    const bh = exec ? 52 : 50, bw = exec ? 42 : 46, bt = exec ? 46 : 38, holes = [], n = exec ? 15 : 9;
+    for (let i = 0; i < n; i++) { const y = 6 + i * (bh - 11) / n, w = exec ? 9 + 4 * Math.abs(Math.sin(i * 1.3)) : 9 + i * .45, h = exec ? .9 : 2;
+      holes.push([-1.8 - w, y, w, h], [1.8, y, w, h]); }
+    const bk = new THREE.Group(); bk.position.set(0, sy + 3, z0 + 1); bk.rotation.x = -.13; g.add(bk);
+    panel(bw, bh, 1.4, 4, FM.seat, bk, bt, holes);
+    for (const sx of [-1, 1]) rod([sx*(bw/2 - .5), 3, .7], [sx*(bt/2 - .5), bh - 3, .7], .9, FM.black, bk);              // side frame
+    rod([0, -10, -1.5], [0, exec ? bh + 4 : 14, -1.5], 1.6, FM.black, bk);                                              // spine
+    if (exec) { const hd = panel(27, 13, 5, 4, FM.seat, bk); hd.position.set(0, bh + 2, -1.5); }
+    for (const sx of [-1, 1]) {
+      const ax = sx * (W/2 - 5);
+      if (exec) {   // height-adjustable T arms
+        rod([sx*16, sy - 8, 0], [ax, sy - 6, 0], 1.6, FM.black, g); rod([ax, sy - 7, 0], [ax, 65, -3], 2.2, FM.black, g, 1.8);
+        add(ax - 4, -15, 8, 25, 65, 67.5, FM.char);
+      } else {      // one-piece loop arms: up from the seat side, forward over the top, back down to the seat
+        const y0 = sy - 5, pts = [[0, y0, -14], [0, y0 + 14, -17], [0, 68, -13], [0, 69, 0], [0, 64, 11], [0, y0 + 8, 12], [0, y0, 4]].map(p => new THREE.Vector3(ax, p[1], p[2]));
+        const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', .5), 40, 1.7, 8, true), FM.black); tb.castShadow = true; g.add(tb);
+      }
+    }
   }
   g.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
   return g;
