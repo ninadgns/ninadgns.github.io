@@ -409,9 +409,9 @@ function renderSchedule() {
 // ---------- lighting plan: wall fittings only (LED bulbs, 4 ft T8 tubes) plus desk lamps ----------
 // n = direction the fitting faces (into the room). Heights in cm from the floor.
 const LIGHTS = [
-  { t:'tube', x:332.6, y:213,   h:215, n:'W', sh:1, room:'Bedroom 1', why:'above the study table: lights its user from the front' },
-  { t:'bulb', x:210,   y:73.5,  h:215, n:'S', sh:1, room:'Bedroom 1', why:'between window and balcony door, in front of the 3′ desk user' },
-  { t:'bulb', x:207,   y:371.1, h:205, n:'N', sh:1, room:'Bedroom 1', why:'above the standing mirror: lights your face, doubles as bedside light' },
+  { t:'tube', x:0,     y:295,   h:215, n:'E', sh:1, room:'Bedroom 1', why:'above the study table: lights its user from the front' },
+  { t:'tube', x:332.6, y:200,   h:215, n:'W', sh:1, room:'Bedroom 1', why:'general light, above the 3′ desk: lights its user from the front' },
+  { t:'bulb', x:203.5, y:371.1, h:205, n:'N', sh:1, room:'Bedroom 1', why:'above the standing mirror: lights your face' },
   { t:'tube', x:635.2, y:300,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'general, facing the bed' },
   { t:'bulb', x:815,   y:482.6, h:205, n:'N', sh:1, room:'Bedroom 2', why:'beside the cupboard mirror, lights your face' },
   { t:'bulb', x:776.3, y:100,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'window corner beside Bath 2' },
@@ -498,21 +498,23 @@ const catalog = [
 ];
 // Bedroom 1 bed: wide (the original) or a strict 5' x 7' plus 2 in of slack on each side
 const BED_SIZES = { wide:{ w:174, d:229, label:'Wide' }, narrow:{ w:5*FT + 5.1, d:7*FT + 5.1, label:"5′ × 7′ + 2″" } };
-let bedSize = 'wide';
-try { if (localStorage.getItem('flat-bed-size') === 'narrow') bedSize = 'narrow'; } catch (e) {}
+// default is the narrow bed: the default Bedroom 1 layout below only fits with it
+let bedSize = 'narrow';
+try { if (localStorage.getItem('flat-bed-size') === 'wide') bedSize = 'wide'; } catch (e) {}
 Object.assign(catalog.find(c => c.id === 'bed'), BED_SIZES[bedSize]);
 const layoutDefault = {
-  // everything in Bedroom 1, arranged by the user: bed headboard on the bottom wall,
-  // 3'x2' desk + executive chair on the balcony wall, 4'x2' desk + chair on the door-side wall
-  bed:   { x:0,     y:142.1, rot:'S' },
-  desk3: { x:156,   y:73.5,  rot:'N' },
-  exec:  { x:181.6, y:138,   rot:'S' },
-  desk4: { x:271.6, y:152.6, rot:'E' },
-  chair: { x:214,   y:216,   rot:'W' },
-  // arched floor mirror on the bottom wall, between the bed and the door swing
-  mirror:{ x:180,   y:331.1, rot:'S' },
-  // tripod floor lamp in Bedroom 1's top-left corner (balcony wall / outer wall)
-  lamp:  { x:0,     y:73.5,  rot:'N' },
+  // Bedroom 1 (narrow bed), arranged by the user: bed in the top-left corner under the balcony wall,
+  // headboard on the left (outer) wall; 4'x2' study table below it on the same wall, chair facing it;
+  // 3'x2' desk against the right wall between the doors, executive chair facing it;
+  // arched floor mirror on the bottom wall
+  bed:   { x:0,     y:73.5,  rot:'W' },
+  desk4: { x:0,     y:234,   rot:'W' },
+  chair: { x:55,    y:266,   rot:'E' },
+  desk3: { x:272,   y:154,   rot:'W' },
+  exec:  { x:218,   y:161,   rot:'W' },
+  mirror:{ x:176,   y:331.1, rot:'S' },
+  // tripod floor lamp out in the living room
+  lamp:  { x:498,   y:348,   rot:'N' },
   // fridge in the living room's corner below Bedroom 2's jut, back to the right wall, facing left (west)
   fridge:{ x:618.7, y:495.1, rot:'E' },
   // Bedroom 2: bed headboard on the right (outer) wall, single-door cupboard in the bottom-right corner,
@@ -527,6 +529,12 @@ try { const s = JSON.parse(localStorage.getItem(KEY));
   if (s && s.fridge && s.fridge.rot === 'N' && s.fridge.x === 623.2 && s.fridge.y === 495.1) delete s.fridge;
   // same for the cupboard at its old default (mirror facing up, away from the door)
   if (s && s.cupboard && s.cupboard.rot === 'S' && s.cupboard.x === 870.8 && s.cupboard.y === 432.6) delete s.cupboard;
+  // and Bedroom 1 pieces still at an earlier default layout, so the current one applies
+  const OLD_B1 = [
+    { bed:[0,142.1,'S'], desk3:[156,73.5,'N'], exec:[181.6,138,'S'], desk4:[271.6,152.6,'E'], chair:[214,216,'W'], mirror:[180,331.1,'S'], lamp:[0,73.5,'N'] },
+    { bed:[0,197.1,'W'], desk4:[0,73.5,'W'], chair:[56,86.5,'E'], desk3:[158,73.5,'N'], exec:[170.7,130,'S'], mirror:[292.6,152,'E'], lamp:[107,73.5,'N'] },
+  ];
+  if (s) for (const old of OLD_B1) for (const k in old) if (s[k] && s[k].x === old[k][0] && s[k].y === old[k][1] && s[k].rot === old[k][2]) delete s[k];
   if (s) for (const k in layout) if (s[k] && typeof s[k].x === 'number' && 'NESW'.includes(s[k].rot)) layout[k] = s[k]; } catch (e) {}
 let selected = 'bed';
 
