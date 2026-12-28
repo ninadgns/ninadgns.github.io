@@ -159,7 +159,7 @@ const catalog = [
   { id:'chair', kind:'chair', name:'Chair',           w:46,   d:50 },
   { id:'mirror', kind:'mirror', name:'Standing mirror', w:55, d:40 },
   { id:'lamp',  kind:'lamp',  name:'Floor lamp',      w:50,   d:50 },
-  { id:'fridge', kind:'fridge', name:'Fridge',         w:60,   d:65 },
+  { id:'fridge', kind:'fridge', name:'Fridge',         w:65,   d:65 },
   { id:'bed2',   kind:'bed',   name:'Bed (4′ × 6.5′)', w:4*FT, d:6.5*FT },
   { id:'cupboard', kind:'cupboard', name:'Cupboard', w:45, d:50 },
 ];
@@ -308,14 +308,14 @@ function piece(c) {
     add(X + 3, F + 2, 1.2, 2.2, 92, 106, FM.chrome); add(X + 2.8, F + 2, 1.6, 1.8, 109, 111, FM.chrome);
   } else if (c.kind === 'fridge') {
     // two-door fridge, glossy black glass doors, freezer on top, chrome band with a display, chrome plinth
-    const H = 180, F = Z + D - 3;
+    const H = 186, F = Z + D - 3;
     add(X, Z, W, D - 3, 8, H, FM.gloss);
     add(X + .5, Z, W - 1, D - 1, 0, 8, FM.chrome);
     add(X + .3, F, W - .6, 3, 8.5, 111, FM.gloss);                     // fridge door
     add(X, F - .2, W, 3.4, 111, 121, FM.chrome);                         // middle band
     add(X + W - 24, F + 3.2, 16, .3, 114.5, 117.5, FM.display);          // control display
     add(X + .3, F, W - .6, 3, 121, H - .5, FM.gloss);                    // freezer door
-    for (const [y0, y1] of [[20, 104], [126, 172]]) add(X + W - 1.6, F - .2, 1.6, 3.4, y0, y1, FM.chrome);   // edge handles
+    for (const [y0, y1] of [[20, 104], [126, H - 8]]) add(X + W - 1.6, F - .2, 1.6, 3.4, y0, y1, FM.chrome);   // edge handles
   } else if (c.kind === 'lamp') {
     // tripod floor lamp: three tapered honey-wood legs, two round shelves, floral drum shade lit from inside
     const LH = 122, R0 = W/2 - 2, R1 = 6, rAt = h => R0 + (R1 - R0) * h / LH;
