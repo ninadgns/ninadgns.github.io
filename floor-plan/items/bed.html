@@ -132,6 +132,11 @@ const catalog = [
   { id:'fridge', kind:'fridge', name:'Fridge',         w:65,   d:65 },
   { id:'bed2',   kind:'bed',   name:'Bed (4′ × 6.5′)', w:4*FT, d:6.5*FT },
   { id:'cupboard', kind:'cupboard', name:'Cupboard', w:45, d:50 },
+  { id:'dtable', kind:'dtable', name:'Dining table',   w:120,    d:80 },
+  { id:'din1', kind:'chair', name:'Dining chair 1', w:46, d:50, dark:1 },
+  { id:'din2', kind:'chair', name:'Dining chair 2', w:46, d:50, dark:1 },
+  { id:'din3', kind:'chair', name:'Dining chair 3', w:46, d:50, dark:1 },
+  { id:'din4', kind:'chair', name:'Dining chair 4', w:46, d:50, dark:1 },
 ];
 
 // ---------- furniture ----------
@@ -142,7 +147,7 @@ const FM = {
   char: mat(0x2b2c2f, { roughness:.6 }), ash: mat(0xcfc6b6, { roughness:.55 }), steel: mat(0x1f2023, { roughness:.4, metalness:.5 }),
   walnut: mat(0x5e3128, { roughness:.5 }), white: mat(0xf2f0eb, { roughness:.45 }),
   mahogany: mat(0x7d3527, { roughness:.45 }),
-  teak: mat(0x6e3526, { roughness:.4 }),
+  teak: mat(0x6e3526, { roughness:.4 }), espresso: mat(0x3a211b, { roughness:.45 }),
   honey: mat(0xc07a2e, { roughness:.45 }), leaf: mat(0x3f8a3a, { roughness:.8 }),
   shade: new THREE.MeshStandardMaterial({ roughness:.9, side: THREE.DoubleSide, emissive:0xffc98a, emissiveIntensity:.35 }),
   gloss: mat(0x1a1c20, { roughness:.12, metalness:.4 }), chrome: mat(0xc4c8cc, { roughness:.2, metalness:.9 }),
@@ -327,9 +332,13 @@ function piece(c) {
     for (const [lx, lz] of [[X+3, Z+3], [X+W-7, Z+3], [X+3, Z+D-7], [X+W-7, Z+D-7]]) add(lx, lz, 4, 4, 0, 72, FM.black);
     add(X+3, Z+3, W-6, 2, 40, 70, FM.black);
 
+  } else if (c.kind === 'dtable') {
+    // dining table: dark wood top, slim splayed round legs (120 x 80 measured, 75 cm height assumed)
+    add(X, Z, W, D, 72, 75, FM.espresso); add(X + 9, Z + 9, W - 18, D - 18, 65, 72, FM.espresso);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod([sx*(W/2 - 4), 0, sz*(D/2 - 4)], [sx*(W/2 - 11), 71, sz*(D/2 - 11)], 1.6, FM.espresso, g, 2.6);
   } else if (c.kind === 'chair') {
     // solid wood dining chair: square legs, flat seat with a front lip, back legs rise into a wide panel back
-    const wd = FM.teak, L = 3.6, sy = 44, st = 2.4, sw = W - 2, sd = D - 6, sz = Z + 4;
+    const wd = c.dark ? FM.espresso : FM.teak, L = 3.6, sy = 44, st = 2.4, sw = W - 2, sd = D - 6, sz = Z + 4;
     add(-sw/2, sz, sw, sd, sy, sy + st, wd);                                          // seat
     add(-sw/2 + 2, sz + 2, sw - 4, sd - 4, sy - 5, sy, wd);                            // apron rails (seen as a box under the seat)
     for (const lx of [-sw/2 + 2, sw/2 - 2 - L]) {

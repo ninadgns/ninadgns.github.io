@@ -130,7 +130,7 @@ ol.q b{font:500 12px var(--mono);color:var(--assumed);padding-top:1px}
 <div class="wrap">
   <header>
     <div>
-      <div class="eyebrow">Rental flat &middot; redrawn from hand sketch &middot; rev. 6, 23 Nov 2026</div>
+      <div class="eyebrow">Rental flat &middot; redrawn from hand sketch &middot; rev. 7, 28 Dec 2026</div>
       <h1>New Flat Plan</h1>
       <p class="lede">Every room to scale in centimetres. Drag any piece of furniture to rearrange it. It snaps to walls and warns you if it blocks a door swing or sits on another piece.</p>
     </div>
@@ -202,7 +202,7 @@ ol.q b{font:500 12px var(--mono);color:var(--assumed);padding-top:1px}
         <h2>Questions on the measurements</h2>
         <ol class="q">
           <li><b>Q1</b><span>Bath 1 and the kitchen are worked out backwards: balcony (~2 ft) + Bedroom 1's wall down to its door gives about 265 cm deep. A tape measurement of either would firm this up.</span></li>
-          <li><b>Q2</b><span>Bedroom 2 juts about 2 ft (61 cm) into the living room by your estimate, which leaves the kitchen about 136 cm wide. The "144" in the sketch is still unexplained and ignored.</span></li>
+          <li><b>Q2</b><span>Your 28 Dec wall measurements add up to 111&frac12;&Prime; (283.2 cm), so Bedroom 2 juts about 21&frac34;&Prime; (55.4 cm) into the living room. The kitchen comes out about 59&Prime; (149.9 cm) wide if Bath 1's 133.6 includes the thin wall between them. The "144" in the sketch is still unexplained and ignored.</span></li>
           <li><b>Q3</b><span>Bath 2 depth isn't marked (drew 200). Bath 2 + the rest of Bedroom 2 (133.6 + 148.6) is about 2 cm more than the room, so I trimmed the rest to 139.5.</span></li>
           <li><b>Q4</b><span>Widths of the bath, balcony and Bedroom 2 doors aren't marked (drew 65 to 80 cm). Window positions are eyeballed. Walls assumed 5&Prime; inside, 10&Prime; outside.</span></li>
         </ol>
@@ -227,32 +227,34 @@ const fmt = cm => {
 
 // ---------- geometry (cm, origin = inside face of the front wall, top-left) ----------
 const T = 12.5, E = 25, P = 7.5;
+// Living room's kitchen-side wall, measured 28 Dec 2026 from Bedroom 1's wall: 16 in switches, 30 Bath 1 door with frame,
+// 6.5 pier, 29.5 kitchen opening, 29.5 tiled wall = 111.5 in (283.2 cm). Bath 1's 133.6 includes the 7.5 partition.
 const rooms = [
   { id:'bal', name:'Balcony',        x:0,     y:0,     w:332.6, h:61,    walls:[10,T,T,E], kind:'out', asm:'h' },
   { id:'a',   name:'Bedroom 1',      x:0,     y:73.5,  w:332.6, h:297.6, walls:[T,T,E,E],  kind:'dry' },
-  { id:'b1',  name:'Bath 1',         x:345.1, y:0,     w:133.6, h:264.6, walls:[E,P,T,T],  kind:'wet', asm:'h' },
-  { id:'k',   name:'Kitchen',        x:486.2, y:0,     w:136.5, h:264.6, walls:[E,T,T,P],  kind:'kit', asm:'wh' },
-  { id:'hall',name:'Living / Dining',x:345.1, y:277.1, w:277.6, h:219,   walls:[T,T,0,E],  kind:'dry' },
-  { id:'b',   name:'Bedroom 2',      x:635.2, y:0,     w:280.6, h:482.6, walls:[E,E,E,T],  kind:'dry' },
+  { id:'b1',  name:'Bath 1',         x:345.1, y:0,     w:125.8, h:264.6, walls:[E,P,T,T],  kind:'wet', asm:'h' },
+  { id:'k',   name:'Kitchen',        x:478.4, y:0,     w:149.9, h:264.6, walls:[E,T,T,P],  kind:'kit', asm:'wh' },
+  { id:'hall',name:'Living / Dining',x:345.1, y:277.1, w:283.2, h:219,   walls:[T,T,0,E],  kind:'dry' },
+  { id:'b',   name:'Bedroom 2',      x:640.8, y:0,     w:280.6, h:482.6, walls:[E,E,E,T],  kind:'dry' },
   { id:'hall2',name:'Living / Dining',x:345.1,y:495.1, w:338.6, h:264.6, walls:[0,E,E,E],  kind:'dry' },
 ];
 // Bedroom 2 juts ~61 cm (2 ft) into the living room, so the upper living room and the kitchen are narrower
-const bath2 = { id:'b2', name:'Bath 2', x:635.2, y:0, w:133.6, h:200, kind:'wet', asm:'h' };
-const basin = { x:582.7, y:277.1, w:40, h:50 };
-const bath2Block = { x:635.2, y:0, w:133.6+P, h:200+P };
+const bath2 = { id:'b2', name:'Bath 2', x:640.8, y:0, w:133.6, h:200, kind:'wet', asm:'h' };
+const basin = { x:588.3, y:277.1, w:40, h:50 };
+const bath2Block = { x:640.8, y:0, w:133.6+P, h:200+P };
 
 // doors: opening rect in the wall + hinge / closed / open points
 const doors = [
   { name:'balcony',   o:[252,61,75,12.5],      h:[327,73.5],    c:[252,73.5],    p:[327,148.5] },
   { name:'Bedroom 1', o:[332.6,277.1,12.5,92], h:[332.6,369.1], c:[332.6,277.1], p:[240.6,369.1], w:'92' },
-  { name:'Bath 1',    o:[355,264.6,70,12.5],   h:[425,264.6],   c:[355,264.6],   p:[425,194.6] },
-  { name:'Bedroom 2', o:[622.7,392,12.5,80],   h:[635.2,472],   c:[635.2,392],   p:[715.2,472] },
-  { name:'Bath 2',    o:[768.8,115,7.5,65],    h:[768.8,180],   c:[768.8,115],   p:[703.8,180] },
+  { name:'Bath 1',    o:[385.7,264.6,76.2,12.5], h:[461.9,264.6], c:[385.7,264.6], p:[461.9,188.4] },
+  { name:'Bedroom 2', o:[628.3,392,12.5,80],   h:[640.8,472],   c:[640.8,392],   p:[720.8,472] },
+  { name:'Bath 2',    o:[774.4,115,7.5,65],    h:[774.4,180],   c:[774.4,115],   p:[709.4,180] },
   { name:'main',      o:[352,759.7,94,25],     h:[352,759.7],   c:[446,759.7],   p:[352,665.7], w:'94' },
 ];
-const windows = [ [50,61,120,12.5,'h'], [505,-25,100,25,'h'], [776.3,-25,80,25,'h'] ];
+const windows = [ [50,61,120,12.5,'h'], [505,-25,100,25,'h'], [781.9,-25,80,25,'h'] ];
 // structural column in Bedroom 2's top-right corner (1 ft wide; depth and gap to the right wall assumed)
-const column = { x:915.8 - 20 - 30.5, y:0, w:30.5, h:25 };
+const column = { x:921.4 - 20 - 30.5, y:0, w:30.5, h:25 };
 
 // ---------- static drawing ----------
 const gW = $('g-walls'), gF = $('g-floors'), gI = $('g-inner'), gO = $('g-open'), gD = $('g-dims'), gL = $('g-labels');
@@ -275,19 +277,19 @@ for (const [x, y, w, h] of windows) {
 // kitchen counter: L-shaped slab under the window and along Bedroom 2's wall, top at 70 cm (measured);
 // a concrete shelf runs above the side run, 126 cm over the counter (196 cm from the floor). Depth 55 assumed.
 const counter = { d:55, h:70, loft:196 };
-el('path', { class:'fx', d:`M486.2 0 H622.7 V264.6 H${622.7-counter.d} V${counter.d} H486.2 Z` }, gO);
+el('path', { class:'fx', d:`M478.4 0 H628.3 V264.6 H${628.3-counter.d} V${counter.d} H478.4 Z` }, gO);
 // sink set into the side run at its bottom end (on the right as you walk in); bowl ~40 x 50 assumed
-const sink = { x:575.2, y:205, w:40, h:50 };
+const sink = { x:580.8, y:205, w:40, h:50 };
 el('rect', { class:'fx', x:sink.x, y:sink.y, width:sink.w, height:sink.h, rx:6 }, gO);
 el('rect', { class:'fx', x:sink.x+4, y:sink.y+4, width:sink.w-12, height:sink.h-8, rx:5 }, gO);
 el('circle', { class:'fx', cx:sink.x+sink.w-4, cy:sink.y+sink.h/2, r:2.5 }, gO);
-el('line', { class:'lintel', x1:622.7-counter.d+4, y1:4, x2:622.7-counter.d+4, y2:260.6 }, gO);
-{ const t = el('text', { class:'dim-t', x:0, y:0, transform:`translate(${622.7-counter.d+15} 120) rotate(-90)`, style:'font-size:8px' }, gO);
+el('line', { class:'lintel', x1:628.3-counter.d+4, y1:4, x2:628.3-counter.d+4, y2:260.6 }, gO);
+{ const t = el('text', { class:'dim-t', x:0, y:0, transform:`translate(${628.3-counter.d+15} 120) rotate(-90)`, style:'font-size:8px' }, gO);
   t.textContent = 'counter 70 · shelf 196'; }
 // kitchen opening
-el('rect', { class:'opening', x:486.2, y:264.6, width:81.9, height:12.5 }, gO);
-el('line', { class:'lintel', x1:486.2, y1:264.6, x2:568.1, y2:264.6 }, gO);
-el('line', { class:'lintel', x1:486.2, y1:277.1, x2:568.1, y2:277.1 }, gO);
+el('rect', { class:'opening', x:478.4, y:264.6, width:74.9, height:12.5 }, gO);
+el('line', { class:'lintel', x1:478.4, y1:264.6, x2:553.3, y2:264.6 }, gO);
+el('line', { class:'lintel', x1:478.4, y1:277.1, x2:553.3, y2:277.1 }, gO);
 // induction cooktop on the window run of the kitchen counter
 el('rect', { class:'fx', x:500, y:8.5, width:60, height:37, rx:2 }, gO);
 for (const [dx, r] of [[-14, 9], [14, 7.5]]) el('circle', { class:'fx', cx:530 + dx, cy:24, r }, gO);
@@ -296,9 +298,9 @@ for (const [dx, r] of [[-14, 9], [14, 7.5]]) el('circle', { class:'fx', cx:530 +
 el('rect', { class:'fx', x:389, y:14, width:46, height:64, rx:9 }, gO);
 el('ellipse', { class:'fx', cx:412, cy:50, rx:12.5, ry:21 }, gO);
 el('rect', { class:'fx', x:394, y:0, width:36, height:12 }, gO);
-el('rect', { class:'fx', x:696, y:0, width:38, height:17 }, gO);
-el('ellipse', { class:'fx', cx:715, cy:41, rx:17, ry:24 }, gO);
-for (const [x, y] of [[345.1, 175], [635.2, 100]]) {
+el('rect', { class:'fx', x:701.6, y:0, width:38, height:17 }, gO);
+el('ellipse', { class:'fx', cx:720.6, cy:41, rx:17, ry:24 }, gO);
+for (const [x, y] of [[345.1, 175], [640.8, 100]]) {
   el('circle', { class:'fx', cx:x + 14, cy:y, r:7 }, gO);
   el('line', { class:'fx', x1:x, y1:y, x2:x + 7, y2:y }, gO);
   el('circle', { class:'fx', cx:x + 20, cy:y + 1, r:12, style:'stroke-dasharray:3 3' }, gO);   // bucket
@@ -335,28 +337,28 @@ function dimV(y1, y2, x, v, asm, ext) {
   t.textContent = (asm ? '≈' : '') + fmt(v);
 }
 const area = r => r.w * r.h / 1e4;
-const hallArea = (277.6*218 + 338.6*264.6) / 1e4;
+const hallArea = (283.2*218 + 338.6*264.6) / 1e4;
 const roomBArea = (280.6*482.6 - bath2Block.w*bath2Block.h) / 1e4;
 
 function drawAnnotations() {
   gD.replaceChildren(); gL.replaceChildren();
   // outside chains
-  dimH(0, 332.6, -70, 332.6, false, -30); dimH(345.1, 622.7, -70, 277.6, true, -30); dimH(635.2, 915.8, -70, 280.6, false, -30);
+  dimH(0, 332.6, -70, 332.6, false, -30); dimH(345.1, 628.3, -70, 283.2, false, -30); dimH(640.8, 921.4, -70, 280.6, false, -30);
   dimV(0, 61, -70, 61, true, -30); dimV(73.5, 371.1, -70, 297.6, false, -30);
-  dimV(0, 482.6, 990, 482.6, false, 945);
+  dimV(0, 482.6, 995, 482.6, false, 950);
   dimH(345.1, 683.7, 850, 338.6, false, 790);
   // inside
   dimV(277.1, 759.7, 545, 482.6, false);
-  dimH(622.7, 683.7, 545, 61, true);
-  dimH(345.1, 478.7, 32, 133.6, false); dimV(0, 264.6, 462, 264.6, true);
-  dimH(486.2, 622.7, 32, 136.5, true); dimV(0, 264.6, 605, 264.6, true);
-  dimH(635.2, 768.8, 32, 133.6, false); dimV(0, 200, 657, 200, true);
-  dimH(776.3, 915.8, 150, 139.5, true);
-  dimH(486.2, 568.1, 255, 81.9, true);
+  dimH(628.3, 683.7, 545, 55.4, true);
+  dimH(345.1, 470.9, 32, 125.8, true); dimV(0, 264.6, 450, 264.6, true);
+  dimH(478.4, 628.3, 32, 149.9, true); dimV(0, 264.6, 611, 264.6, true);
+  dimH(640.8, 774.4, 32, 133.6, false); dimV(0, 200, 663, 200, true);
+  dimH(781.9, 921.4, 150, 139.5, true);
+  dimH(478.4, 553.3, 255, 74.9, false);
   // door widths
   let t = el('text', { class:'small-t', x:305, y:323, transform:'rotate(-90 305 323)' }, gD); t.textContent = fmt(92);
   t = el('text', { class:'small-t', x:399, y:752 }, gD); t.textContent = fmt(94);
-  t = el('text', { class:'small-t', x:602.7, y:343 }, gL); t.textContent = 'basin';
+  t = el('text', { class:'small-t', x:608.3, y:343 }, gL); t.textContent = 'basin';
   t = el('text', { class:'entry', x:399, y:812 }, gL); t.textContent = 'ENTRY';
 
   const lab = (name, x, y, w, h, asm, a) => {
@@ -383,11 +385,11 @@ const sqft = m2 => Math.round(m2 * 10.7639);
 
 function renderSchedule() {
   const rows = [
-    ['Living / Dining', 338.6, 482.6, hallArea, false, '277.6 wide beside Bedroom 2'],
+    ['Living / Dining', 338.6, 482.6, hallArea, false, fmt(283.2) + ' wide beside Bedroom 2'],
     ['Bedroom 2', 280.6, 482.6, roomBArea, false, 'excl. bath'],
     ['Bedroom 1', 332.6, 297.6, area(rooms[1]), false],
-    ['Kitchen', 136.5, 264.6, area(rooms[3]), true],
-    ['Bath 1', 133.6, 264.6, area(rooms[2]), true],
+    ['Kitchen', 149.9, 264.6, area(rooms[3]), true],
+    ['Bath 1', 125.8, 264.6, area(rooms[2]), true],
     ['Bath 2', 133.6, 200, area(bath2), true],
     ['Balcony', 332.6, 61, area(rooms[0]), true],
   ];
@@ -409,19 +411,19 @@ function renderSchedule() {
 // ---------- lighting plan: wall fittings only (LED bulbs, 4 ft T8 tubes) plus desk lamps ----------
 // n = direction the fitting faces (into the room). Heights in cm from the floor.
 const LIGHTS = [
-  { t:'tube', x:0,     y:295,   h:215, n:'E', sh:1, room:'Bedroom 1', why:'above the study table: lights its user from the front' },
+  { t:'tube', x:0,     y:310,   h:215, n:'E', sh:1, room:'Bedroom 1', why:'above the study table: lights its user from the front' },
   { t:'tube', x:332.6, y:200,   h:215, n:'W', sh:1, room:'Bedroom 1', why:'general light, above the 3′ desk: lights its user from the front' },
   { t:'bulb', x:203.5, y:371.1, h:205, n:'N', sh:1, room:'Bedroom 1', why:'above the standing mirror: lights your face' },
-  { t:'tube', x:635.2, y:300,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'general, facing the bed' },
-  { t:'bulb', x:815,   y:482.6, h:205, n:'N', sh:1, room:'Bedroom 2', why:'beside the cupboard mirror, lights your face' },
-  { t:'bulb', x:776.3, y:100,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'window corner beside Bath 2' },
+  { t:'tube', x:640.8, y:300,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'general, facing the bed' },
+  { t:'bulb', x:820.6,   y:482.6, h:205, n:'N', sh:1, room:'Bedroom 2', why:'beside the cupboard mirror, lights your face' },
+  { t:'bulb', x:781.9, y:100,   h:215, n:'E', sh:1, room:'Bedroom 2', why:'window corner beside Bath 2' },
   { t:'tube', x:345.1, y:435,   h:215, n:'E', sh:1, room:'Living',    why:'upper half of the living room' },
   { t:'tube', x:683.7, y:640,   h:215, n:'W', sh:1, room:'Living',    why:'dining half, above the fridge side' },
-  { t:'bulb', x:622.7, y:302,   h:195, n:'W',       room:'Living',    why:'above the wash basin' },
-  { t:'tube', x:486.2, y:150,   h:215, n:'E', sh:1, room:'Kitchen',   why:'general, facing the counter so you do not shade your work' },
-  { t:'tube', x:622.7, y:132,   h:185, n:'W',       room:'Kitchen',   why:'under the shelf, over the counter and sink' },
+  { t:'bulb', x:628.3, y:302,   h:195, n:'W',       room:'Living',    why:'above the wash basin' },
+  { t:'tube', x:478.4, y:150,   h:215, n:'E', sh:1, room:'Kitchen',   why:'general, facing the counter so you do not shade your work' },
+  { t:'tube', x:628.3, y:132,   h:185, n:'W',       room:'Kitchen',   why:'under the shelf, over the counter and sink' },
   { t:'bulb', x:345.1, y:132,   h:210, n:'E',       room:'Bath 1',    why:'' },
-  { t:'bulb', x:635.2, y:100,   h:210, n:'E',       room:'Bath 2',    why:'' },
+  { t:'bulb', x:640.8, y:100,   h:210, n:'E',       room:'Bath 2',    why:'' },
   { t:'bulb', x:210,   y:61,    h:210, n:'N',       room:'Balcony',   why:'' },
 ];
 const NRM = { N:[0,-1], S:[0,1], E:[1,0], W:[-1,0] };
@@ -451,10 +453,10 @@ const fits = (() => {
   for (const r of rooms) fill([r.x, r.y, r.w, r.h], 0);
   fill([bath2Block.x, bath2Block.y, bath2Block.w, bath2Block.h], 1); fill([bath2.x, bath2.y, bath2.w, bath2.h], 0);
   for (const d of doors) fill(d.o, 0);
-  fill([486.2, 264.6, 81.9, 12.5], 0);                                             // kitchen opening
+  fill([478.4, 264.6, 74.9, 12.5], 0);                                             // kitchen opening
   fill([basin.x, basin.y, basin.w, basin.h], 1);
   fill([column.x, column.y, column.w, column.h], 1);                               // Bedroom 2 column
-  fill([486.2, 0, 136.5, counter.d], 1); fill([622.7 - counter.d, 0, counter.d, 264.6], 1);   // kitchen counter
+  fill([478.4, 0, 149.9, counter.d], 1); fill([628.3 - counter.d, 0, counter.d, 264.6], 1);   // kitchen counter
   const W1 = NX + 1, S = new Int32Array(W1 * (NY + 1));
   for (let j = 0; j < NY; j++) { let row = 0; for (let i = 0; i < NX; i++) { row += g[j*NX + i]; S[(j+1)*W1 + i+1] = S[j*W1 + i+1] + row; } }
   return b => {
@@ -495,32 +497,52 @@ const catalog = [
   { id:'fridge', kind:'fridge', name:'Fridge',         w:65,     d:65 },
   { id:'bed2',   kind:'bed',   name:'Bed (4′ × 6.5′)', w:4*FT, d:6.5*FT },
   { id:'cupboard', kind:'cupboard', name:'Cupboard', w:45, d:50 },
+  { id:'dtable', kind:'dtable', name:'Dining table',   w:120,    d:80 },
+  { id:'din1', kind:'chair', name:'Dining chair 1', w:46, d:50, dark:1 },
+  { id:'din2', kind:'chair', name:'Dining chair 2', w:46, d:50, dark:1 },
+  { id:'din3', kind:'chair', name:'Dining chair 3', w:46, d:50, dark:1 },
+  { id:'din4', kind:'chair', name:'Dining chair 4', w:46, d:50, dark:1 },
 ];
 // Bedroom 1 bed: wide (the original) or a strict 5' x 7' plus 2 in of slack on each side
 const BED_SIZES = { wide:{ w:174, d:229, label:'Wide' }, narrow:{ w:5*FT + 5.1, d:7*FT + 5.1, label:"5′ × 7′ + 2″" } };
-// default is the narrow bed: the default Bedroom 1 layout below only fits with it
-let bedSize = 'narrow';
-try { if (localStorage.getItem('flat-bed-size') === 'wide') bedSize = 'wide'; } catch (e) {}
+// the wide bed is the one bought (28 Dec 2026). Once per browser, forget the earlier narrow choice and the saved spots
+// of the pieces around the bed, so the real arrangement below applies
+let bedSize = 'wide';
+try {
+  if (!localStorage.getItem('flat-bed-bought')) {
+    localStorage.removeItem('flat-bed-size');
+    const s = JSON.parse(localStorage.getItem('flat-furn-v2'));
+    if (s) { for (const k of ['bed', 'desk4', 'chair', 'exec']) delete s[k]; localStorage.setItem('flat-furn-v2', JSON.stringify(s)); }
+    localStorage.setItem('flat-bed-bought', '1');
+  }
+  if (localStorage.getItem('flat-bed-size') === 'narrow') bedSize = 'narrow';
+} catch (e) {}
 Object.assign(catalog.find(c => c.id === 'bed'), BED_SIZES[bedSize]);
 const layoutDefault = {
-  // Bedroom 1 (narrow bed), arranged by the user: bed in the top-left corner under the balcony wall,
-  // headboard on the left (outer) wall; 4'x2' study table below it on the same wall, chair facing it;
-  // 3'x2' desk against the right wall between the doors, executive chair facing it;
+  // Bedroom 1 (wide bed), arranged by the user: bed in the top-left corner under the balcony wall,
+  // headboard on the left (outer) wall; 4'x2' study table right below it on the same wall (1.7 cm to spare), chair facing it;
+  // 3'x2' desk against the right wall between the doors, executive chair tucked under it;
   // arched floor mirror on the bottom wall
   bed:   { x:0,     y:73.5,  rot:'W' },
-  desk4: { x:0,     y:234,   rot:'W' },
-  chair: { x:55,    y:266,   rot:'E' },
+  desk4: { x:0,     y:249.2, rot:'W' },
+  chair: { x:55,    y:287,   rot:'E' },
   desk3: { x:272,   y:154,   rot:'W' },
-  exec:  { x:218,   y:161,   rot:'W' },
+  exec:  { x:230,   y:161,   rot:'W' },
   mirror:{ x:176,   y:331.1, rot:'S' },
   // tripod floor lamp out in the living room
   lamp:  { x:498,   y:348,   rot:'N' },
   // fridge in the living room's corner below Bedroom 2's jut, back to the right wall, facing left (west)
   fridge:{ x:618.7, y:495.1, rot:'E' },
+  // dining table along the entry wall (as in the user's photo of 28 Dec 2026): two chairs on the long side, one at each end
+  dtable:{ x:512,   y:679.7, rot:'S' },
+  din1:  { x:522,   y:641.7, rot:'N' },
+  din2:  { x:576,   y:641.7, rot:'N' },
+  din3:  { x:468,   y:696.7, rot:'W' },
+  din4:  { x:622,   y:696.7, rot:'E' },
   // Bedroom 2: bed headboard on the right (outer) wall, single-door cupboard in the bottom-right corner,
   // back to the right wall so its mirror faces west, toward the door
-  bed2:  { x:717.6, y:240,   rot:'E' },
-  cupboard:{ x:865.8, y:437.6, rot:'E' },
+  bed2:  { x:723.2, y:240,   rot:'E' },
+  cupboard:{ x:871.4, y:437.6, rot:'E' },
 };
 const KEY = 'flat-furn-v2';
 let layout = JSON.parse(JSON.stringify(layoutDefault));
@@ -535,6 +557,12 @@ try { const s = JSON.parse(localStorage.getItem(KEY));
     { bed:[0,197.1,'W'], desk4:[0,73.5,'W'], chair:[56,86.5,'E'], desk3:[158,73.5,'N'], exec:[170.7,130,'S'], mirror:[292.6,152,'E'], lamp:[107,73.5,'N'] },
   ];
   if (s) for (const old of OLD_B1) for (const k in old) if (s[k] && s[k].x === old[k][0] && s[k].y === old[k][1] && s[k].rot === old[k][2]) delete s[k];
+  // 28 Dec 2026: Bedroom 2 moved 5.6 cm right to match the measured wall; shift a saved layout's pieces in it, once
+  if (!localStorage.getItem('flat-b2-shift')) {
+    if (s) { for (const k in s) if (s[k] && s[k].x >= 630 && s[k].y < 482) s[k].x = Math.round((s[k].x + 5.6) * 10) / 10;
+      localStorage.setItem(KEY, JSON.stringify(s)); }
+    localStorage.setItem('flat-b2-shift', '1');
+  }
   if (s) for (const k in layout) if (s[k] && typeof s[k].x === 'number' && 'NESW'.includes(s[k].rot)) layout[k] = s[k]; } catch (e) {}
 let selected = 'bed';
 
@@ -557,11 +585,12 @@ function hitsSwing(b, d) {
 }
 function roomOf(b) { const cx = b.x + b.w/2, cy = b.y + b.h/2; return floorRooms.find(r => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h); }
 function obstaclesFor(r) { return !r ? [] : r.id === 'b' ? [bath2Block] : r.id === 'hall' ? [basin] : []; }
+const isTable = k => k === 'desk' || k === 'dtable';
 const isChair = k => k === 'exec' || k === 'chair';
-// furniture that blocks the selected piece (chairs may tuck under desks)
+// furniture that blocks the selected piece (chairs may tuck under desks and the dining table)
 function furnitureObstacles(id) {
   const me = catalog.find(c => c.id === id);
-  return catalog.filter(c => c.id !== id && !(isChair(me.kind) && c.kind === 'desk') && !(me.kind === 'desk' && isChair(c.kind)));
+  return catalog.filter(c => c.id !== id && !(isChair(me.kind) && isTable(c.kind)) && !(isTable(me.kind) && isChair(c.kind)));
 }
 
 function gaps(b, r, id) {
@@ -604,6 +633,9 @@ function drawPiece(c) {
   } else if (c.kind === 'desk') {
     el('rect', { class:'fu-body', x:X, y:Y, width:W, height:D, rx:2 }, p);
     el('line', { class:'fu-fold', x1:X+4, y1:Y+6, x2:X+W-4, y2:Y+6 }, p);
+    label = fmt(c.w) + ' × ' + fmt(c.d);
+  } else if (c.kind === 'dtable') {
+    el('rect', { class:'fu-body', x:X, y:Y, width:W, height:D, rx:4 }, p);
     label = fmt(c.w) + ' × ' + fmt(c.d);
   } else if (c.kind === 'cupboard') {
     el('rect', { class:'fu-body', x:X, y:Y, width:W, height:D, rx:2 }, p);
@@ -655,7 +687,9 @@ function statusOf(id) {
 function renderFurniture() {
   gFurn.replaceChildren(); gCl.replaceChildren();
   // selected piece drawn last so it sits on top
-  for (const c of catalog) if (c.id !== selected) drawPiece(c);
+  // (tables after chairs, so tucked chairs show under the edge)
+  for (const c of catalog) if (c.id !== selected && c.kind !== 'dtable') drawPiece(c);
+  for (const c of catalog) if (c.id !== selected && c.kind === 'dtable') drawPiece(c);
   const selG = drawPiece(catalog.find(c => c.id === selected));
   const c = catalog.find(c => c.id === selected), b = box(selected), st = statusOf(selected);
   selG.classList.toggle('bad', st.state === 'bad');
